@@ -118,5 +118,6 @@
   "groupsTab": "群组",
   "noChats": "暂无聊天。打开联系人即可开始对话。",
   "noContacts": "未找到联系人。",
-  "noMessages": "发送一条消息开始对话。"
+  "noMessages": "发送一条消息开始对话。",
+  "deleteChatConfirm": "要为你们双方删除此聊天及其所有消息吗？"
 }

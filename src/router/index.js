@@ -82,7 +82,9 @@ const routes = [
     path: "/callback/",
     name: "GoogleCallback",
     component: () => import("@/views/GoogleCallback.vue"),
-  }
+  },
+  // unknown URLs used to render an empty page
+  { path: "/:pathMatch(.*)*", redirect: "/" },
 ];
 
 const router = createRouter({

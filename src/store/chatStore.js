@@ -161,6 +161,10 @@ export const useChatStore = defineStore("chat", {
 
 
       const chatGUID = directChat.chat_guid;
+      // a contact opened without sending a message leaves an "unassigned" placeholder: drop it
+      if (chatGUID !== "unassigned") {
+        this.removeUnassignedChat();
+      }
 
       this.setChatAsActive(chatGUID);
       messageStore.clearCurrentChatMessages()
@@ -259,12 +263,8 @@ export const useChatStore = defineStore("chat", {
 
 
     removeUnassignedChat() {
-      if (
-        this.directChats.length > 0 &&
-        this.directChats[0].chat_guid === "unassigned"
-      ) {
-        this.directChats.shift();
-      }
+      // the placeholder may no longer be on top (chats move up when they get messages)
+      this.directChats = this.directChats.filter((chat) => chat.chat_guid !== "unassigned");
     },
 
     setChatAsActive(chatGUID) {

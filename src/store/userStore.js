@@ -4,6 +4,17 @@ import { useWebsocketStore } from "@/store/websocketStore";
 import { useObserverStore } from "@/store/observerStore";
 import { resetAllPiniaStores } from "@/store";
 
+export const GOOGLE_OAUTH_STATE_KEY = "google-oauth-state";
+
+function createOAuthState() {
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  const state = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  // localStorage: the Google popup is another window of the same origin
+  localStorage.setItem(GOOGLE_OAUTH_STATE_KEY, state);
+  return state;
+}
+
 export const useUserStore = defineStore("user", {
   state: () => {
     return {
@@ -83,7 +94,16 @@ export const useUserStore = defineStore("user", {
       let responseType = 'token'
       let redirectURI = `${window.location.origin}/callback`
 
-      const authUrl = `${authEndpoint}?client_id=${clientID}&redirect_uri=${redirectURI}&scope=${scope}&response_type=${responseType}`;
+      // "state" ties Google's answer to this sign-in: the callback rejects tokens that another page sends
+      // there (login CSRF: a victim signed into the attacker's account)
+      const state = createOAuthState();
+      const authUrl = `${authEndpoint}?${new URLSearchParams({
+        client_id: clientID,
+        redirect_uri: redirectURI,
+        scope: scope,
+        response_type: responseType,
+        state: state,
+      })}`;
       // Calculate the center position
       const left = window.screen.width / 2 - 300; // Adjust 300 to half of the pop-up window width
       const top = window.screen.height / 2 - 300; // Adjust 300 to half of the pop-up window height

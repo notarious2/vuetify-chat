@@ -118,5 +118,6 @@
   "groupsTab": "Groups",
   "noChats": "No chats yet. Open Contacts to start a conversation.",
   "noContacts": "No contacts found.",
-  "noMessages": "Send a message to start the conversation."
+  "noMessages": "Send a message to start the conversation.",
+  "deleteChatConfirm": "Delete this chat and all of its messages for both of you?"
 }

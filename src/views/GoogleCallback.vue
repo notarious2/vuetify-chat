@@ -13,27 +13,41 @@
 
 <script setup>
 import { onMounted } from 'vue';
-import { useUserStore } from "@/store/userStore";
+import { GOOGLE_OAUTH_STATE_KEY, useUserStore } from "@/store/userStore";
 
 
 const userStore = useUserStore();
 
+// sends the original tab to `path` and closes this pop-up (or navigates here when there is no opener)
+const finish = (path) => {
+  if (window.opener && !window.opener.closed) {
+    window.opener.location.href = path;
+    window.close();
+  } else {
+    window.location.replace(path);
+  }
+};
 
 const authenticateViaBackend = async () => {
-  const accessToken = new URLSearchParams(window.location.hash.substring(1)).get('access_token');
-  const authenticationSuccess = await userStore.loginWithGoogle(accessToken);
+  const params = new URLSearchParams(window.location.hash.substring(1));
+  const accessToken = params.get('access_token');
+  const expectedState = localStorage.getItem(GOOGLE_OAUTH_STATE_KEY);
+  localStorage.removeItem(GOOGLE_OAUTH_STATE_KEY);
 
-  if (authenticationSuccess) {
-    // Close the pop-up
-    window.close();
-
-    // Make sure the original tab is in full-screen mode
-    // Redirect to chat page
-    if (window.opener) {
-      window.opener.location.href = '/chat/';
-
-    }
+  // only answers to a sign-in this browser started are accepted
+  if (!accessToken || !expectedState || params.get('state') !== expectedState) {
+    finish('/login/');
+    return;
   }
+
+  try {
+    await userStore.loginWithGoogle(accessToken);
+  } catch (error) {
+    console.error("Google sign-in failed", error);
+    finish('/login/');
+    return;
+  }
+  finish('/chat/');
 };
 
 onMounted(async () => {

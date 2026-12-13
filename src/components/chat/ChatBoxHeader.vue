@@ -42,6 +42,7 @@
 </template>
 
 <script setup>
+import { translate } from '@/locales'
 import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import ChatAvatar from '@/components/chat/ChatAvatar.vue'
@@ -75,6 +76,10 @@ function goBack() {
 }
 
 async function deleteChat(chatGUID) {
+  // deleting removes the chat and every message for both participants, and cannot be undone
+  if (!window.confirm(translate('deleteChatConfirm'))) {
+    return
+  }
   if (await chat.deleteDirectChat(chatGUID)) {
     goBack()
     await websocket.sendChatDeleted(chatGUID)
