@@ -152,7 +152,7 @@ header button {
   border-radius: 18px 18px 4px;
 }
 
-.mine, form button {
+.thread .mine, form button {
   color: white;
   background: #175fea;
 }
