@@ -93,6 +93,9 @@ const { handleSubmit, handleReset } = useForm({
         return "Field needs to be at least 2 characters";
       } else if (/\s/.test(value)) {
         return "Username cannot contain spaces";
+      } else if (!/^[A-Za-z0-9_.-]+$/.test(value)) {
+        // same rule as the backend (no "@": an identifier with "@" is treated as an email at login)
+        return "Only letters, digits, '_', '.' and '-' are allowed";
       }
       return true;
     },
@@ -112,8 +115,9 @@ const { handleSubmit, handleReset } = useForm({
     },
 
     profileImage(value) {
-      if (value?.[0]?.size > (20 * 1024 * 1024)) {
-        return "Image size should be less than 20 MBs!";
+      // the backend accepts profile images up to 5 MB
+      if (value?.[0]?.size > (5 * 1024 * 1024)) {
+        return "Image size should be less than 5 MB!";
       }
       if (value && !supportedImageFormats.includes(value?.[0]?.type)) {
         return "Image format is not supported!";
@@ -162,7 +166,11 @@ const submit = handleSubmit(async (data) => {
   } catch (error) {
     console.error("Error", error);
     if (error.response?.data?.detail) {
-      registrationError.value = error.response.data.detail;
+      const detail = error.response.data.detail;
+      // validation errors (422) come as a list of objects: show their messages, not raw JSON
+      registrationError.value = Array.isArray(detail)
+        ? detail.map((item) => item.msg).join(", ")
+        : detail;
     } else {
       registrationError.value = "An error occurred during registration.";
       handleReset();
