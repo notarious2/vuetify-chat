@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { useChatStore } from "@/store/chatStore";
 import { useMessageStore } from "@/store/messageStore";
 import { useUserStore } from "@/store/userStore";
+import { useObserverStore } from "@/store/observerStore";
 import { refreshSession } from "@/api/axios";
 
 // errors the server sends when a new message could not be saved
@@ -55,7 +56,7 @@ export const useWebsocketStore = defineStore("websocket", {
         } else {
           messageStore.displaySystemMessage("success", "connected", 1000);
         }
-        console.log("WebSocket connected");
+        if (socket === this.socket) useObserverStore().reobserveElements();
       });
 
       socket.addEventListener("message", (event) => {
@@ -216,22 +217,27 @@ export const useWebsocketStore = defineStore("websocket", {
       }
     },
 
-    async sendMessageRead(message) {
-      await this.socket.send(
-        JSON.stringify({
-          type: "message_read",
-          chat_guid: message.chat_guid,
-          message_guid: message.message_guid,
-        })
-      );
+    sendEvent(payload) {
+      const socket = this.socket;
+      if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+      try {
+        socket.send(JSON.stringify(payload));
+        return true;
+      } catch {
+        return false;
+      }
     },
-    async sendChatDeleted(chatGUID) {
-      await this.socket.send(
-        JSON.stringify({
-          type: "chat_deleted",
-          chat_guid: chatGUID,
-        })
-      );
+
+    sendMessageRead(message) {
+      return this.sendEvent({
+        type: "message_read",
+        chat_guid: message.chat_guid,
+        message_guid: message.message_guid,
+      });
+    },
+
+    sendChatDeleted(chatGUID) {
+      return this.sendEvent({ type: "chat_deleted", chat_guid: chatGUID });
     },
 
     handleNewMessage(receivedMessage) {
@@ -312,26 +318,13 @@ export const useWebsocketStore = defineStore("websocket", {
       }
     },
 
-    async handleUserTyping() {
+    handleUserTyping() {
       const chatStore = useChatStore();
-      const userStore = useUserStore();
+      const chatGUID = chatStore.currentChatGUID;
+      if (!chatGUID || chatGUID === "unassigned" || chatStore.meTyping) return;
 
-      // should not send for not yet created chat
-      if (chatStore.currentChatGUID === "unassigned") {
-        return;
-      }
-      // ignore if meTyping, else send message and change meTyping to false after timeout
-      if (chatStore.meTyping === false) {
+      if (this.sendEvent({ type: "user_typing", chat_guid: chatGUID })) {
         chatStore.meTyping = true;
-
-        await this.socket.send(
-          JSON.stringify({
-            type: "user_typing",
-            user_guid: userStore.currentUser.userGUID,
-            chat_guid: chatStore.currentChatGUID,
-          })
-        );
-
         chatStore.timeoutMeTyping();
       }
     },
@@ -438,13 +431,11 @@ export const useWebsocketStore = defineStore("websocket", {
         const chatGUID = receivedMessage.chat_guid;
         const chatID = receivedMessage.chat_id;
         delete receivedMessage.chat_id; // remove to not show in frontend
-        await this.socket.send(
-          JSON.stringify({
-            type: "add_user_to_chat",
-            chat_id: chatID,
-            chat_guid: chatGUID,
-          })
-        );
+        this.sendEvent({
+          type: "add_user_to_chat",
+          chat_id: chatID,
+          chat_guid: chatGUID,
+        });
         // make friend's status online
         userStore.updateFriendStatus(receivedMessage.friend.guid, "online");
         // add chat

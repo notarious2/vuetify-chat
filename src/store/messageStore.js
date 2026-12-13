@@ -154,7 +154,7 @@ export const useMessageStore = defineStore("messages", {
      * Assumes the message is not read and is from another user
      * @param {Object} message - The message to mark as read.
      */
-    async markMessageAsRead(message) {
+    markMessageAsRead(message) {
       const websocketStore = useWebsocketStore();
       // lastReadMessage is the current user's own read pointer (from the server or from this session)
       const isCurrentMessageNewer =
@@ -164,11 +164,11 @@ export const useMessageStore = defineStore("messages", {
       if (!isCurrentMessageNewer) {
         // the read pointer is already past this message (e.g. read in another tab): it is read
         message.is_read = true;
-        return;
+        return true;
       }
 
       // Send a WebSocket message indicating that the message has been read
-      await websocketStore.sendMessageRead(message);
+      if (!websocketStore.sendMessageRead(message)) return false;
 
       // Update the last read message information
       this.lastReadMessage = {
@@ -180,6 +180,7 @@ export const useMessageStore = defineStore("messages", {
 
       // mark all earlier messages as read
       this.markMessagesAsReadAfter(message.message_guid);
+      return true;
     },
 
     markMessagesAsReadAfter(targetMessageGuid) {

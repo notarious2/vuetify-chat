@@ -66,7 +66,7 @@ export const useObserverStore = defineStore("observer", {
       }
     },
 
-    async onElementObserved(entries) {
+    onElementObserved(entries) {
       const messageStore = useMessageStore();
       const chatStore = useChatStore();
 
@@ -80,13 +80,14 @@ export const useObserverStore = defineStore("observer", {
           continue;
         }
 
-        this.unobserveElement(entry.target);
+        const message = messageStore.currentChatMessages.find(item => item.message_guid === entry.target.id);
+        if (!message || message.is_read) {
+          this.unobserveElement(entry.target);
+          continue;
+        }
 
-        const messageIndex = entry.target.getAttribute("index");
-        const message = messageStore.currentChatMessages[messageIndex];
-
-        if (message && !message.is_read) {
-          await messageStore.markMessageAsRead(message);
+        if (messageStore.markMessageAsRead(message)) {
+          this.unobserveElement(entry.target);
 
           // find chat and recalculate new messages count
           const foundChatIndex = chatStore.directChats.findIndex(
