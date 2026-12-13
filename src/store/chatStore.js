@@ -204,6 +204,16 @@ export const useChatStore = defineStore("chat", {
         }
       })
     },
+    setNewMessagesCount(chatGUID, count) {
+      const foundChat = this.directChats.find(
+        (chat) => chat.chat_guid === chatGUID
+      );
+      if (foundChat) {
+        foundChat.new_messages_count = count;
+        this.calculateTotalUnreadMessagesCount();
+      }
+    },
+
     calculateTotalUnreadMessagesCount() {
       this.totalUnreadMessagesCount = this.directChats.reduce((accumulator, currentValue) => {
         return accumulator + currentValue.new_messages_count;

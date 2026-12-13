@@ -136,28 +136,30 @@ export const useMessageStore = defineStore("messages", {
      */
     async markMessageAsRead(message) {
       const websocketStore = useWebsocketStore();
-      // Check if there is no previous last read message or if the current message is newer
+      // lastReadMessage is the current user's own read pointer (from the server or from this session)
       const isCurrentMessageNewer =
         Object.keys(this.lastReadMessage).length === 0 ||
         new Date(message.created_at) >= this.lastReadMessage.created_at;
 
-      // If the message is newer or no previous last read message,
-      // mark it as read and update last read information
-      if (isCurrentMessageNewer) {
-        // Send a WebSocket message indicating that the message has been read
-        await websocketStore.sendMessageRead(message);
-
-        // Update the last read message information
-        this.lastReadMessage = {
-          guid: message.message_guid,
-          created_at: new Date(message.created_at),
-        };
-
+      if (!isCurrentMessageNewer) {
+        // the read pointer is already past this message (e.g. read in another tab): it is read
         message.is_read = true;
-
-        // mark all earlier messages as read
-        this.markMessagesAsReadAfter(message.message_guid);
+        return;
       }
+
+      // Send a WebSocket message indicating that the message has been read
+      await websocketStore.sendMessageRead(message);
+
+      // Update the last read message information
+      this.lastReadMessage = {
+        guid: message.message_guid,
+        created_at: new Date(message.created_at),
+      };
+
+      message.is_read = true;
+
+      // mark all earlier messages as read
+      this.markMessagesAsReadAfter(message.message_guid);
     },
 
     markMessagesAsReadAfter(targetMessageGuid) {
@@ -173,6 +175,36 @@ export const useMessageStore = defineStore("messages", {
           }
         });
       }
+    },
+
+    /**
+     * Applies a read pointer reported by the server (e.g. from another tab):
+     * marks the friend's messages up to it as read and advances the local watermark.
+     */
+    markFriendMessagesReadUntil(lastReadMessageGUID, lastReadMessageCreatedAt) {
+      const userStore = useUserStore();
+      const lastReadDate = new Date(lastReadMessageCreatedAt);
+      if (isNaN(lastReadDate)) {
+        return;
+      }
+      this.currentChatMessages.forEach((message) => {
+        if (
+          message.user_guid !== userStore.currentUser.userGUID &&
+          new Date(message.created_at) <= lastReadDate
+        ) {
+          message.is_read = true;
+        }
+      });
+      if (
+        Object.keys(this.lastReadMessage).length === 0 ||
+        lastReadDate > this.lastReadMessage.created_at
+      ) {
+        this.lastReadMessage = {
+          guid: lastReadMessageGUID,
+          created_at: lastReadDate,
+        };
+      }
+      this.setIndexOfEarliestUnreadMessage();
     },
 
     calculateNewMessagesCountForChat() {

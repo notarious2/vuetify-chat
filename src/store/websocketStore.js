@@ -244,14 +244,35 @@ export const useWebsocketStore = defineStore("websocket", {
     },
 
     handleMessageRead(receivedMessage) {
-      // function is used to update read status of own messages read by another user
+      if (receivedMessage.type !== "message_read") {
+        return;
+      }
       const userStore = useUserStore();
+      const chatStore = useChatStore();
       const messageStore = useMessageStore();
-      if (
-        receivedMessage.type === "message_read" &&
-        receivedMessage.user_guid !== userStore.currentUser.userGUID
-      ) {
-        messageStore.updateMessagesReadStatus(
+      const isCurrentChat = receivedMessage.chat_guid === chatStore.currentChatGUID;
+
+      if (receivedMessage.user_guid !== userStore.currentUser.userGUID) {
+        // the friend read own messages: show blue ticks, but only in the chat the event belongs to
+        if (isCurrentChat) {
+          messageStore.updateMessagesReadStatus(
+            receivedMessage.last_read_message_created_at
+          );
+        }
+        return;
+      }
+
+      // the current user read messages (in this tab or in another tab/device):
+      // the server sends the remaining unread count, which keeps badges in sync everywhere
+      if (Number.isInteger(receivedMessage.unread_messages_count)) {
+        chatStore.setNewMessagesCount(
+          receivedMessage.chat_guid,
+          receivedMessage.unread_messages_count
+        );
+      }
+      if (isCurrentChat) {
+        messageStore.markFriendMessagesReadUntil(
+          receivedMessage.last_read_message_guid,
           receivedMessage.last_read_message_created_at
         );
       }

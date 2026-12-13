@@ -5,18 +5,18 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onBeforeUnmount } from "vue";
 import { useObserverStore } from "@/store/observerStore";
 
 const observerStore = useObserverStore();
 const messageBubble = ref(null);
 
 onMounted(() => {
-  if (observerStore.observer) {
-    observerStore.observer.observe(messageBubble.value);
-  } else {
-    console.log("Could not observe, must fix");
-  }
+  observerStore.observeElement(messageBubble.value);
+});
+
+onBeforeUnmount(() => {
+  observerStore.unobserveElement(messageBubble.value);
 });
 </script>
 

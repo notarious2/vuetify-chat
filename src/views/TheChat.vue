@@ -58,7 +58,6 @@
 
 <script setup>
 import {
-  ref,
   onMounted,
   onUnmounted,
   onUpdated,
@@ -130,18 +129,6 @@ const { isSearch, isChat, isGroup, compactView } = storeToRefs(mainStore);
 const { currentUser, currentTheme } = storeToRefs(userStore);
 
 
-const activeTab = ref(true);
-
-
-
-
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    activeTab.value = false;
-  } else {
-    activeTab.value = true;
-  }
-});
 
 // important to render appropriate view
 compactView.value = window.innerWidth < 700 ? true : false;
