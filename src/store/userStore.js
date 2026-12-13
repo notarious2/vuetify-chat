@@ -141,7 +141,8 @@ export const useUserStore = defineStore("user", {
       // must already see the user as logged out (otherwise they redirect back to the chat)
       this.isLoggedIn = false;
       try {
-        await axios.get("/logout/");
+        // ends the session on the server: copies of its tokens and its websockets stop working
+        await axios.post("/logout/");
       } catch (error) {
         console.error("Error during log out:", error);
       } finally {
