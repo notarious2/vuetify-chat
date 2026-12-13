@@ -118,14 +118,24 @@ const messageStore = useMessageStore();
 const userStore = useUserStore();
 
 
-const { currentChatGUID, inputLocked, friendTyping, currentFriendFirstName } = storeToRefs(chatStore);
+const { currentChatGUID, inputLocked, friendTyping, currentFriendFirstName, currentFriendGUID } = storeToRefs(chatStore);
 const { compactView } = storeToRefs(mainStore);
 const { currentUser, currentTheme } = storeToRefs(userStore);
 const { currentChatMessages, loadingMessages } = storeToRefs(messageStore);
 
 
 // Chat box setup, Messages and Chat Functions
-const messageToSend = ref("");
+// A direct chat keeps its draft when it moves from a temporary chat to its saved GUID.
+const messageToSend = computed({
+  get: () => chatStore.draftsByFriend[currentFriendGUID.value] ?? "",
+  set: (content) => {
+    if (content) {
+      chatStore.draftsByFriend[currentFriendGUID.value] = content;
+    } else {
+      delete chatStore.draftsByFriend[currentFriendGUID.value];
+    }
+  },
+});
 const textInput = ref(null);
 const attachmentInput = ref(null);
 
@@ -194,6 +204,7 @@ const onEnter = (event) => {
 }
 
 const sendMessage = async () => {
+  const friendGUID = currentFriendGUID.value;
   const content = messageToSend.value;
   if (inputLocked.value || loadingMessages.value || content.trim() === "") {
     return;
@@ -218,8 +229,9 @@ const sendMessage = async () => {
     is_read: false,
     is_sending: true,
   });
-  // Clear the input field
-  messageToSend.value = "";
+  if (chatStore.draftsByFriend[friendGUID] === content) {
+    delete chatStore.draftsByFriend[friendGUID];
+  }
   // scroll to bottom when own new message is appended (after DOM update)
   nextTick(() => {
     chatStore.scrollToBottom("smooth");

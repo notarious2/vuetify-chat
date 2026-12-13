@@ -13,6 +13,7 @@ export const useChatStore = defineStore("chat", {
       currentFriendUserName: "",
       currentFriendFirstName: "",
       currentFriendGUID: "",
+      draftsByFriend: {},
       currentFriendImage: "",
       currentFriendImageError: false,
       friendStatus: "offline",
