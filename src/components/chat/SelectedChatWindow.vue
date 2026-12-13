@@ -38,10 +38,8 @@
 
         <v-icon v-if="!compactView" class="ml-2 mr-2" size="x-large" color="icons" :class="{ activeEmoji: showEmoji }"
           @click="toggleEmoji">mdi-emoticon-happy-outline</v-icon>
-        <!-- @keydown.enter.exact.prevent -> Prevents next line on clicking ENTER -->
-        <!-- We should be able to add a new line by pressing SHIFT+ENTER -->
-        <!-- @keydown.enter -->
-        <v-textarea ref="textInput" @keydown.enter.prevent="sendMessage" hide-details label="Type your text" rows="1"
+        <!-- ENTER sends the message, SHIFT+ENTER adds a new line -->
+        <v-textarea ref="textInput" @keydown.enter.exact="onEnter" hide-details label="Type your text" rows="1"
           v-model="messageToSend" auto-grow variant="solo" @input="websocketStore.handleUserTyping"
           :readonly="inputLocked || loadingMessages"></v-textarea>
 
@@ -90,7 +88,6 @@ const userStore = useUserStore();
 
 
 const { currentChatGUID, inputLocked, friendTyping, currentFriendFirstName } = storeToRefs(chatStore);
-const { socket } = storeToRefs(websocketStore);
 const { compactView } = storeToRefs(mainStore);
 const { currentUser } = storeToRefs(userStore);
 const { currentChatMessages, loadingMessages } = storeToRefs(messageStore);
@@ -167,35 +164,46 @@ const onSelectEmoji = (emoji) => {
     textInput.value.focus();
   })
 }
-const sendMessage = async () => {
-  if (socket.value.readyState === 1 && messageToSend.value.trim() !== "") {
-    await websocketStore.sendMessage(messageToSend.value)
-
-    // make input not editable before receive own message via websocket
-    inputLocked.value = true;
-    // close emoji if open
-    showEmoji.value = false;
-    // append messages without confirmation from websocket
-    currentChatMessages.value.unshift(
-      {
-        user_guid: currentUser.value.userGUID,
-        chat_guid: currentChatGUID,
-        content: messageToSend.value,
-        created_at: new Date(),
-        is_read: false,
-        is_sending: true,
-      }
-    );
-    // Clear the input field
-    messageToSend.value = "";
-    // scroll to bottom when own new message is appended (after DOM update)
-    nextTick(() => {
-      chatStore.scrollToBottom("smooth");
-    })
-
-
-
+const onEnter = (event) => {
+  // ENTER that confirms an IME composition (e.g. Chinese, Japanese input) must not send
+  if (event.isComposing) {
+    return;
   }
+  event.preventDefault();
+  sendMessage();
+}
+
+const sendMessage = async () => {
+  const content = messageToSend.value;
+  if (inputLocked.value || loadingMessages.value || content.trim() === "") {
+    return;
+  }
+  // make input not editable before the server confirms the message
+  inputLocked.value = true;
+  const clientMessageId = await websocketStore.sendMessage(content);
+  if (!clientMessageId) {
+    inputLocked.value = false;
+    return;
+  }
+  chatStore.lockInputUntilConfirmed(clientMessageId);
+  // close emoji if open
+  showEmoji.value = false;
+  // append message without confirmation from websocket; the confirmation is matched by client_message_id
+  currentChatMessages.value.unshift({
+    client_message_id: clientMessageId,
+    user_guid: currentUser.value.userGUID,
+    chat_guid: currentChatGUID.value,
+    content: content,
+    created_at: new Date().toISOString(),
+    is_read: false,
+    is_sending: true,
+  });
+  // Clear the input field
+  messageToSend.value = "";
+  // scroll to bottom when own new message is appended (after DOM update)
+  nextTick(() => {
+    chatStore.scrollToBottom("smooth");
+  });
 }
 
 </script>

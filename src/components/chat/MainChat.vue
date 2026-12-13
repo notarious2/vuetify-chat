@@ -4,7 +4,7 @@
     <!-- for compact view 600 - 60 (header) - 90 (send button)
     for large view 700 - 60 (header) - 90 (send button) -->
     <div id="container" ref="chatWindow" :style="compactView ? { 'height': '450px' } : { 'height': '550px' }">
-      <div v-for="(message, index) in currentChatMessages" :key="message.message_guid">
+      <div v-for="(message, index) in currentChatMessages" :key="message.message_guid || message.client_message_id">
         <div v-show="showDateBreak(index)" class="text-center text-black my-2 font-weight-medium">
           {{ formatDate(message.created_at) }}
           <v-divider class="mt-2 mx-auto border-opacity-75" width="200px" color="primary" thickness="2px"></v-divider>
@@ -22,7 +22,8 @@
             <v-list-item-subtitle class="mt-1">
               {{ formatTimestamp(message.created_at) }}
 
-              <v-icon v-if="message.is_sending" class="text-gray">mdi-check</v-icon>
+              <v-icon v-if="message.failed" color="error" title="Not sent">mdi-alert-circle-outline</v-icon>
+              <v-icon v-else-if="message.is_sending" class="text-gray">mdi-check</v-icon>
               <v-icon v-else :class="message.is_read ? 'text-blue' : 'text-gray'">mdi-check-all</v-icon>
             </v-list-item-subtitle>
           </v-list-item>
@@ -115,14 +116,19 @@ const showDateBreak = (index) => {
 // Function for Loading older messages
 const loadMoreMessages = async () => {
   try {
+    const chatGUID = currentChatGUID.value;
     const lastMessageGUID =
       currentChatMessages.value[currentChatMessages.value.length - 1]["message_guid"];
 
     const getHistoricalMessagesResponse =
       await messageStore.getHistoricalMessages(
-        currentChatGUID.value,
+        chatGUID,
         lastMessageGUID
       );
+    // another chat was selected meanwhile: these messages belong to the previous chat
+    if (currentChatGUID.value !== chatGUID) {
+      return;
+    }
     // append existing allMessages
     const oldMessages = getHistoricalMessagesResponse.messages;
     oldMessages.forEach((oldMessage) => {

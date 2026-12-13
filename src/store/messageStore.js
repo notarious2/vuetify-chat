@@ -2,6 +2,9 @@ import { defineStore } from "pinia";
 import axios from "@/api/axios";
 import { useUserStore } from "@/store/userStore";
 import { useWebsocketStore } from "@/store/websocketStore";
+import { useChatStore } from "@/store/chatStore";
+
+let systemMessageTimer = null;
 
 export const useMessageStore = defineStore("messages", {
   state: () => {
@@ -15,11 +18,18 @@ export const useMessageStore = defineStore("messages", {
     };
   },
   actions: {
+    /**
+     * Loads the last messages of a chat. Returns false (and changes nothing) if another chat
+     * was selected while the request was in flight.
+     */
     async getLastMessages(chatGUID) {
       try {
         const response = await axios.get(`/chat/${chatGUID}/messages/`, {
           withCredentials: true,
         });
+        if (useChatStore().currentChatGUID !== chatGUID) {
+          return false;
+        }
         let messagesInfo = response.data;
         this.currentChatMessages = messagesInfo.messages;
         this.moreMessagesToLoad = messagesInfo.has_more_messages;
@@ -29,6 +39,7 @@ export const useMessageStore = defineStore("messages", {
         } else {
           this.clearLastReadMessage();
         }
+        return true;
       } catch (error) {
         console.error("Error during Get Messages", error);
         throw error;
@@ -66,11 +77,24 @@ export const useMessageStore = defineStore("messages", {
         content: message,
       };
 
+      // a newer message replaces the older one, including its timer (which would clear the newer message)
+      clearTimeout(systemMessageTimer);
+      systemMessageTimer = null;
       // If a timeout is provided, schedule a callback to clear the system message after the specified time.
       if (timeout) {
-        setTimeout(() => {
+        systemMessageTimer = setTimeout(() => {
           this.systemMessage = {};
         }, timeout);
+      }
+    },
+
+    markMessageFailed(clientMessageId) {
+      const message = this.currentChatMessages.find(
+        (message) => !message.message_guid && message.client_message_id === clientMessageId
+      );
+      if (message) {
+        message.is_sending = false;
+        message.failed = true;
       }
     },
 

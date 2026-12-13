@@ -139,8 +139,8 @@ onMounted(async () => {
   await chatStore.getDirectChats(currentUser.value.userGUID);
   // connect to websocket only if connection does not exist
   if (!websocketStore.socketExists) {
+    // "connected" is shown once the socket is actually open
     await websocketStore.connectWebsocket();
-    messageStore.displaySystemMessage("success", "Websocket connected", 1000)
   }
 
   userStore.setEmptyFriendStatuses();

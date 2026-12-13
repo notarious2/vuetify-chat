@@ -17,6 +17,9 @@ export const useChatStore = defineStore("chat", {
       currentFriendImageError: false,
       friendStatus: "offline",
       inputLocked: false,
+      // client id of the message this tab is waiting to be confirmed by the server
+      pendingClientMessageId: null,
+      inputLockTimer: null,
       friendTyping: false,
       friendTypingTimer: null,
       meTyping: false,
@@ -28,6 +31,28 @@ export const useChatStore = defineStore("chat", {
   },
 
   actions: {
+    lockInputUntilConfirmed(clientMessageId) {
+      const messageStore = useMessageStore();
+      this.inputLocked = true;
+      this.pendingClientMessageId = clientMessageId;
+      clearTimeout(this.inputLockTimer);
+      // never leave the input locked if the confirmation does not come
+      this.inputLockTimer = setTimeout(() => {
+        if (this.pendingClientMessageId === clientMessageId) {
+          messageStore.markMessageFailed(clientMessageId);
+          this.releaseInputLock();
+          messageStore.displaySystemMessage("error", "The message could not be confirmed", 3000);
+        }
+      }, 10000);
+    },
+
+    releaseInputLock() {
+      clearTimeout(this.inputLockTimer);
+      this.inputLockTimer = null;
+      this.pendingClientMessageId = null;
+      this.inputLocked = false;
+    },
+
     setChatWindow(chatWindow) {
       this.chatWindow = chatWindow;
     },
@@ -171,7 +196,20 @@ export const useChatStore = defineStore("chat", {
       observerStore.initializeObserver();
 
       // load messages -> means currentChatMessages is updated
-      await messageStore.getLastMessages(chatGUID);
+      let loaded;
+      try {
+        loaded = await messageStore.getLastMessages(chatGUID);
+      } catch (error) {
+        if (this.currentChatGUID === chatGUID) {
+          messageStore.loadingMessages = false;
+          messageStore.displaySystemMessage("error", "Could not load messages", 3000);
+        }
+        return;
+      }
+      // another chat was selected while this one was loading: its response is discarded
+      if (!loaded || this.currentChatGUID !== chatGUID) {
+        return;
+      }
 
       // remove loading messages flag
       messageStore.loadingMessages = false;
