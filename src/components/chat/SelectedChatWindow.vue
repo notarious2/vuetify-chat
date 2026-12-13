@@ -1,67 +1,84 @@
 <template>
-  <div>
+  <section class="thread">
     <ChatBoxHeader />
     <MainChat />
-    <div style="position: relative;">
-      <!-- combine v-if and v-show to not load component in mobile view -->
-      <EmojiPicker v-if="!compactView" v-show="showEmoji" style="position: absolute; bottom: 80%;"
-        :key="language" :static-texts="{ placeholder: $t('searchEmoji'), skinTone: $t('skinTone') }"
-        :group-names="emojiGroups" @select="onSelectEmoji" />
-    </div>
 
-    <v-dialog width="500" v-model="showAttachmentPreview" :close-on-content-click="false">
-      <v-card class="rounded-lg">
-        <v-icon icon="mdi-close" class="ms-auto me-2 mt-2 mb-n3" color="black" @click="closePreview" />
-        <v-card-title>
-          {{ $t('attachmentPreview') }}
-        </v-card-title>
+    <footer class="thread-footer">
+      <div v-if="friendTyping" class="typing" role="status">
+        {{ $t('friendTyping', { name: '\u2068' + currentFriendFirstName + '\u2069' }) }}
+        <ThreeDots aria-hidden="true" />
+      </div>
 
-        <v-img v-if="isPreviewImage" :src="previewImageUrl" height="500" />
-        <p v-else class="text-center">
-          <v-icon icon="mdi-file-pdf-box my-auto" size="x-large" color="teal"></v-icon>
-        </p>
+      <div v-if="!compactView" v-show="showEmoji" class="emoji-popup">
+        <EmojiPicker
+          :key="language"
+          :theme="currentTheme === 'midnight' ? 'dark' : 'light'"
+          :static-texts="{ placeholder: $t('searchEmoji'), skinTone: $t('skinTone') }"
+          :group-names="emojiGroups"
+          @select="onSelectEmoji"
+        />
+      </div>
+
+      <form class="composer" @submit.prevent="sendMessage">
+        <input ref="attachmentInput" type="file" hidden @change="handleFileUpload">
+        <button
+          type="button" class="tool-button" :aria-label="$t('attachFile')" :title="$t('attachFile')"
+          @click="attachmentInput.click()"
+        >
+          <v-icon icon="mdi-paperclip" size="22" />
+        </button>
+        <button
+          v-if="!compactView" type="button" class="tool-button"
+          :aria-label="$t('emoji')" :title="$t('emoji')" :aria-pressed="showEmoji" @click="toggleEmoji"
+        >
+          <v-icon icon="mdi-emoticon-happy-outline" size="22" />
+        </button>
+
+        <textarea
+          ref="textInput"
+          v-model="messageToSend"
+          rows="1"
+          :dir="messageToSend ? 'auto' : undefined"
+          :aria-label="$t('typeMessage')"
+          :placeholder="$t('typeMessage')"
+          :readonly="inputLocked || loadingMessages"
+          @keydown.enter.exact="onEnter"
+          @input="websocketStore.handleUserTyping"
+        />
+
+        <button
+          type="submit" class="send-button"
+          :disabled="inputLocked || loadingMessages || !messageToSend.trim()"
+          :aria-label="$t('sendMessage')"
+        >
+          <v-icon icon="mdi-send" size="22" />
+        </button>
+      </form>
+    </footer>
+
+    <v-dialog
+      v-model="showAttachmentPreview" max-width="520" :aria-label="$t('attachmentPreview')"
+      @after-leave="clearPreview"
+    >
+      <v-card class="attachment-preview" rounded="xl">
+        <v-card-title>{{ $t('attachmentPreview') }}</v-card-title>
+        <v-img v-if="isPreviewImage" :src="previewImageUrl" :alt="previewFileName" max-height="45dvh" />
+        <v-icon v-else icon="mdi-file-outline" size="48" class="mx-auto my-4" />
         <v-card-text>
-          {{ previewFileName }}
+          <p dir="auto">{{ previewFileName }}</p>
+          <p>{{ $t('megabytes', { size: previewFileSize }) }}</p>
         </v-card-text>
-        <v-card-text>
-          {{ $t('megabytes', { size: previewFileSize }) }}
-        </v-card-text>
-        <v-btn color="primary" class="my-5 mx-2">{{ $t('send') }}</v-btn>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn color="primary" @click="showAttachmentPreview = false">{{ $t('close') }}</v-btn>
+        </v-card-actions>
       </v-card>
-
     </v-dialog>
-    <!-- SEND BUTTON COMPONENT START -->
-    <v-card class="rounded-0 rounded-be-lg">
-      <v-row align="center" justify="center" no-gutters>
-        <p class="ms-2 me-n2">
-          <v-file-input class="file-input text-icons font-weight-bold" :aria-label="$t('attachFile')" @update:model-value="handleFileUpload" />
-        </p>
-
-        <v-icon v-if="!compactView" class="ms-2 me-2" size="x-large" color="icons" :class="{ activeEmoji: showEmoji }"
-          :aria-label="$t('emoji')" :title="$t('emoji')" @click="toggleEmoji">mdi-emoticon-happy-outline</v-icon>
-        <!-- ENTER sends the message, SHIFT+ENTER adds a new line -->
-        <v-textarea ref="textInput" @keydown.enter.exact="onEnter" hide-details :label="$t('typeMessage')" dir="auto" rows="1"
-          v-model="messageToSend" auto-grow variant="solo" @input="websocketStore.handleUserTyping"
-          :readonly="inputLocked || loadingMessages"></v-textarea>
-
-        <v-btn @click="sendMessage" :aria-label="$t('sendMessage')" icon="mdi-send" variant="plain"
-          :color="messageToSend === '' ? 'blue-grey-lighten-2' : 'send'" size="x-large" class="ms-0"
-          style="font-size: 30px; transform: rotate(-5deg);">
-        </v-btn>
-      </v-row>
-
-      <v-row v-show="friendTyping" class="mb-1 mt-0 ms-5 text-teal-darken-3">
-        <strong>{{ $t('friendTyping', { name: '\u2068' + currentFriendFirstName + '\u2069' }) }}</strong>
-        <ThreeDots class="ml-n3" />
-      </v-row>
-      <v-row v-show="!friendTyping" class="mb-1 mt-0 ms-5" style="user-select: none;">&nbsp;</v-row>
-    </v-card>
-    <!-- SEND BUTTON COMPONENT END -->
-  </div>
+  </section>
 </template>
 
 <script setup>
-import { computed, ref, nextTick, defineAsyncComponent } from "vue";
+import { computed, ref, nextTick, defineAsyncComponent, onBeforeUnmount } from "vue";
 import { storeToRefs } from "pinia";
 import { language, translate } from "@/locales";
 
@@ -103,13 +120,14 @@ const userStore = useUserStore();
 
 const { currentChatGUID, inputLocked, friendTyping, currentFriendFirstName } = storeToRefs(chatStore);
 const { compactView } = storeToRefs(mainStore);
-const { currentUser } = storeToRefs(userStore);
+const { currentUser, currentTheme } = storeToRefs(userStore);
 const { currentChatMessages, loadingMessages } = storeToRefs(messageStore);
 
 
 // Chat box setup, Messages and Chat Functions
 const messageToSend = ref("");
 const textInput = ref(null);
+const attachmentInput = ref(null);
 
 const showAttachmentPreview = ref(false);
 const previewFileName = ref("");
@@ -127,37 +145,25 @@ const toggleEmoji = () => {
 }
 
 
-const closePreview = () => {
+function clearPreview() {
+  if (previewImageUrl.value) URL.revokeObjectURL(previewImageUrl.value);
+  previewImageUrl.value = "";
   isPreviewImage.value = false;
-  showAttachmentPreview.value = false;
 }
 
-const createPreviewData = (file) => {
-  file = file[0]
-  console.log("FILE", file);
-  if (file.type === "image/jpeg") {
+onBeforeUnmount(clearPreview);
 
-    const reader = new FileReader();
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
 
-    reader.onload = e => {
-      previewImageUrl.value = e.target.result;
-    };
-    isPreviewImage.value = true;
-    reader.readAsDataURL(file);
-  }
-  previewFileSize.value = file.size / 1000000
-  previewFileName.value = file.name
-
-}
-
-
-const handleFileUpload = (file) => {
-  if (!file) {
-    return;
-  }
-  createPreviewData(file);
-  console.log("File Uploaded", file);
+  clearPreview();
+  isPreviewImage.value = file.type.startsWith("image/");
+  if (isPreviewImage.value) previewImageUrl.value = URL.createObjectURL(file);
+  previewFileName.value = file.name;
+  previewFileSize.value = new Intl.NumberFormat(language.value, { maximumFractionDigits: 2 }).format(file.size / 1000000);
   showAttachmentPreview.value = true;
+  event.target.value = "";
 }
 
 const onSelectEmoji = (emoji) => {
@@ -222,13 +228,96 @@ const sendMessage = async () => {
 
 </script>
 
+
 <style scoped>
-.activeEmoji {
-  color: teal !important;
+.thread {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
 }
 
-.file-input:deep().v-input__control,
-.file-input:deep().v-input__details {
-  display: none;
+.thread-footer {
+  position: relative;
+  flex: none;
+  padding: 12px clamp(10px, 3vw, 22px) calc(12px + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--chat-line);
+  background: var(--chat-surface);
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(4px, 1vw, 10px);
+}
+
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  field-sizing: content;
+  min-height: 46px;
+  max-height: 9rem;
+  padding: 10px 12px;
+  background: var(--chat-tint);
+  border: 1px solid var(--chat-line);
+  border-radius: 15px;
+  color: var(--chat-ink);
+  font: inherit;
+  font-size: 1rem;
+  resize: none;
+  overflow-y: auto;
+}
+
+textarea::placeholder { color: var(--chat-muted); opacity: 1; }
+
+.tool-button, .send-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 46px;
+  border-radius: 14px;
+}
+
+.tool-button { color: var(--chat-muted); }
+
+.tool-button:hover, .tool-button[aria-pressed="true"] {
+  background: var(--chat-selected);
+  color: var(--chat-accent);
+}
+
+.send-button {
+  background: var(--chat-accent);
+  color: var(--chat-on-accent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--chat-accent) 68%, var(--chat-ink));
+}
+
+.send-button:dir(rtl) .v-icon { transform: scaleX(-1); }
+
+.send-button:disabled {
+  background: var(--chat-selected);
+  color: var(--chat-muted);
+  box-shadow: none;
+}
+
+.typing {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-block-end: 6px;
+  color: var(--chat-muted);
+  font-size: .78rem;
+}
+
+.emoji-popup {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  inset-inline-start: 16px;
+  z-index: 2;
+}
+
+.attachment-preview {
+  font-family: Nunito, system-ui, sans-serif;
 }
 </style>

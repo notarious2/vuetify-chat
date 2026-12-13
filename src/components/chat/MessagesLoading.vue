@@ -1,10 +1,18 @@
 <template>
-    <!-- leave 90px to hold send message button -->
-    <v-card class="d-flex flex-column justify-center " style="min-height: calc(100%-90px);">
-        <v-card-title class="text-center" style="white-space: initial; font-family: Courgette">
-            {{ $t('loadingMessages') }}
-        </v-card-title>
-        <v-progress-circular indeterminate color="primary" size="50" width="5  " class="mx-auto mt-3"></v-progress-circular>
-    </v-card>
+  <div class="message-loading" role="status">
+    <v-progress-circular indeterminate color="primary" size="33" width="3" />
+    <span>{{ $t('loadingMessages') }}</span>
+  </div>
 </template>
 
+<style scoped>
+.message-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  color: var(--chat-muted);
+}
+</style>

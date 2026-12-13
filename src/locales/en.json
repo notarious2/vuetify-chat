@@ -114,5 +114,9 @@
   "emojiObjects": "Objects",
   "emojiSymbols": "Symbols",
   "emojiFlags": "Flags",
-  "usernameCharacters": "Use only A–Z, 0–9, underscores (_), periods (.), and hyphens (-)."
+  "usernameCharacters": "Use only A–Z, 0–9, underscores (_), periods (.), and hyphens (-).",
+  "groupsTab": "Groups",
+  "noChats": "No chats yet. Open Contacts to start a conversation.",
+  "noContacts": "No contacts found.",
+  "noMessages": "Send a message to start the conversation."
 }

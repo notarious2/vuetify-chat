@@ -1,122 +1,185 @@
 <template>
-  <v-app-bar flat id="app-bar" color="appbar" v-if="isGroup || isSearch || !compactView || compactView&&!chatSelected">
-    <router-link :to="{ name: 'Home' }" style="text-decoration: none; color: inherit" class="ms-2">
-      <v-app-bar-title>
-        <v-icon icon="mdi-chat" color="logoleft" style="z-index: 1;" />
-        <v-icon icon="mdi-chat" color="logoright" style="transform: scaleX(-1);" class="ml-n5" />
+  <v-app-bar v-if="!threadOnly" flat id="app-bar" color="surface" height="66" class="app-bar">
+    <div class="bar-content">
+      <router-link class="brand-link" :to="{ name: 'Home' }">
+        <brand-mark />
+        <span>Ponder Pal</span>
+      </router-link>
 
-        <span class="mx-2 text-gray font-weight-bold" style="user-select: none; font-family: Courgette">Ponder Pal</span>
-      </v-app-bar-title>
-    </router-link>
-
-    <div class="ms-auto me-2" style="font-family: Sriracha">
-
-      <div v-if="isLoggedIn" class="menu">
+      <nav class="account-controls" :aria-label="$t('account')">
         <language-picker />
-        <router-link class="link" :to="{ name: 'Chat' }">{{ $t('chat') }}</router-link>
-        <v-menu :close-on-content-click="false">
-          <template v-slot:activator="{ props }">
-            <v-list-item v-bind="props" :aria-label="$t('accountMenu')">
-              <img v-if="currentUser.userImage && !userImageError" :src="currentUser.userImage" :alt="$t('profilePicture')"
-                class="profile-image" @error="() => handleImageError()">
-              <img v-else-if="userImageError" :src="notAvailablePhotoURL" :alt="$t('profilePicture')"
-                class="profile-image">
-              <img v-else :src="defaultPhotoURL" :alt="$t('profilePicture')" class="profile-image">
-            </v-list-item>
-          </template>
-          <v-list bg-color="submenu">
-            <v-list-item>{{ $t('profile') }}</v-list-item>
-            <v-list-item @click="logoutAndRedirect">{{ $t('logout') }}</v-list-item>
-          </v-list>
-        </v-menu>
-      </div>
 
-      <div v-else class="menu">
-        <language-picker />
-        <router-link class="link" :to="{ name: 'Login' }">{{ $t('login') }}</router-link>
-        <router-link class="link" :to="{ name: 'Register' }">{{ $t('register') }}</router-link>
-      </div>
+        <template v-if="user.isLoggedIn">
+          <v-btn
+            :icon="isNight ? 'mdi-white-balance-sunny' : 'mdi-weather-night'"
+            variant="text"
+            class="theme-toggle"
+            :aria-label="$t(isNight ? 'switchDay' : 'switchNight')"
+            :title="$t(isNight ? 'switchDay' : 'switchNight')"
+            :loading="changingTheme"
+            @click="toggleTheme"
+          />
+          <v-menu>
+            <template #activator="{ props }">
+              <button class="account-button" type="button" v-bind="props" :aria-label="$t('accountMenu')">
+                <img :src="avatar" alt="" @error="avatarFailed = true">
+                <v-icon icon="mdi-chevron-down" size="16" aria-hidden="true" />
+              </button>
+            </template>
+            <v-list rounded="xl" min-width="184">
+              <v-list-item v-if="user.currentUser.username">
+                <v-list-item-title dir="auto">{{ user.currentUser.username }}</v-list-item-title>
+              </v-list-item>
+              <v-list-item prepend-icon="mdi-logout" :title="$t('logout')" @click="logout" />
+            </v-list>
+          </v-menu>
+        </template>
 
+        <template v-else>
+          <router-link class="account-link" :to="{ name: 'Login' }">{{ $t('login') }}</router-link>
+          <router-link class="account-link register-link" :to="{ name: 'Register' }">{{ $t('register') }}</router-link>
+        </template>
+      </nav>
     </div>
-
   </v-app-bar>
 </template>
 
 <script setup>
-import { storeToRefs } from "pinia";
-import { useUserStore } from "@/store/userStore";
-import { useMainStore } from "@/store/mainStore";
-import { useChatStore } from "@/store/chatStore";
-import { useRouter } from "vue-router";
-import { ref } from "vue";
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
+import BrandMark from '@/components/BrandMark.vue'
+import LanguagePicker from '@/components/LanguagePicker.vue'
+import defaultAvatar from '@/assets/photo-default.png'
+import { useUserStore } from '@/store/userStore'
+import { useMainStore } from '@/store/mainStore'
+import { useChatStore } from '@/store/chatStore'
+import { useMessageStore } from '@/store/messageStore'
 
-import LanguagePicker from "@/components/LanguagePicker.vue";
+const user = useUserStore()
+const main = useMainStore()
+const chat = useChatStore()
+const messages = useMessageStore()
+const route = useRoute()
+const router = useRouter()
+const theme = useTheme()
 
-const router = useRouter();
-const userStore = useUserStore();
-const mainStore = useMainStore();
-const chatStore = useChatStore();
+const threadOnly = computed(() => route.name === 'Chat' && main.compactView && main.isChat && chat.chatSelected)
+const isNight = computed(() => theme.global.name.value === 'midnight')
+const changingTheme = ref(false)
+const avatarFailed = ref(false)
+const avatar = computed(() => user.currentUser.userImage && !avatarFailed.value ? user.currentUser.userImage : defaultAvatar)
 
+watch(() => user.currentUser.userImage, () => { avatarFailed.value = false })
 
-const { isLoggedIn, currentUser } = storeToRefs(userStore);
-const { compactView, isGroup, isSearch } = storeToRefs(mainStore);
-const { chatSelected } = storeToRefs(chatStore);
+async function toggleTheme() {
+  const next = isNight.value ? 'teal' : 'midnight'
+  changingTheme.value = true
+  try {
+    await user.setUserTheme(next)
+    if (user.isLoggedIn) theme.global.name.value = next
+  } catch {
+    messages.displaySystemMessage('error', 'networkError', 3000)
+  } finally {
+    changingTheme.value = false
+  }
+}
 
-const defaultPhotoURL = new URL("@/assets/photo-default.png", import.meta.url).href;
-const notAvailablePhotoURL = new URL("@/assets/photo-not-available.png", import.meta.url).href;
-const userImageError = ref(false);
-
-const theme = useTheme();
-
-const logoutAndRedirect = async () => {
-  router.push("/")
-  await userStore.logout()
-  // reset theme to default 'teal'
-  theme.global.name.value = 'teal';
-};
-
-
-const handleImageError = () => {
-  userImageError.value = true;
-};
-
-
-
+async function logout() {
+  await router.push({ name: 'Home' })
+  await user.logout()
+  theme.global.name.value = 'teal'
+}
 </script>
 
 <style scoped>
-@media (max-width: 420px) {
-  #app-bar :deep(.v-app-bar-title) {
-    font-size: .9rem;
-  }
-
-  .link {
-    font-size: .825rem;
-  }
+.app-bar {
+  border-block-end: 1px solid rgb(var(--v-theme-chat-line));
+  font-family: Nunito, system-ui, sans-serif;
 }
 
-.menu {
+.bar-content {
+  width: min(100%, 1320px);
+  margin-inline: auto;
+  padding-inline: clamp(12px, 3vw, 32px);
   display: flex;
-  gap: clamp(3px, 1vw, 15px);
   align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
 }
 
-
-.link {
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: inherit;
+  font-size: clamp(1.1rem, 2.5vw, 1.55rem);
+  font-weight: 900;
+  letter-spacing: -.045em;
+  line-height: 1.1;
   text-decoration: none;
-  color: black;
-  text-align: center;
+  white-space: nowrap;
 }
 
-a.router-link-active {
-  text-decoration-line: underline;
-  -webkit-text-decoration-line: underline;
-  text-decoration-color: rgb(var(--v-theme-primary));
-  -webkit-text-decoration-color: rgb(var(--v-theme-primary));
-  text-decoration-thickness: 3px;
-  -webkit-text-decoration-thickness: 3px;
-  text-underline-position: under;
-  -webkit-text-underline-position: under;
+.brand-link svg {
+  width: clamp(30px, 5vw, 38px);
+  height: auto;
+  --brand-color: #087773;
+}
+
+.account-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(2px, 1vw, 10px);
+}
+
+.theme-toggle {
+  color: rgb(var(--v-theme-primary));
+}
+
+.account-button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding-inline: 5px;
+  gap: 4px;
+  border-radius: 999px;
+}
+
+.account-button:hover {
+  background: rgb(var(--v-theme-chat-tint));
+}
+
+.account-button img {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgb(var(--v-theme-chat-line));
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account-link {
+  border-radius: 999px;
+  color: inherit;
+  font-size: .86rem;
+  font-weight: 800;
+  line-height: 1.2;
+  padding: 8px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.register-link {
+  background: rgb(var(--v-theme-chat-selected));
+}
+
+.account-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 400px) {
+  .bar-content { gap: 4px; }
+  .brand-link { gap: 4px; }
 }
 </style>

@@ -1,25 +1,27 @@
 <template>
-  <v-icon
-    v-if="friendStatus === 'online'"
-    size="x-small"
-    class="mt-5 ms-n3 mb-n2 me-1"
-    color="success" role="img" aria-hidden="false" :aria-label="$t('online')"
-    >mdi-checkbox-blank-circle</v-icon
-  >
-  <v-icon
-    v-else-if="friendStatus === 'inactive'"
-    size="x-small"
-    class="mt-5 ms-n3 mb-n2 me-1"
-    color="orange-lighten-2" role="img" aria-hidden="false" :aria-label="$t('inactive')"
-    >mdi-checkbox-blank-circle</v-icon
-  >
-  <v-icon v-else size="x-small" class="mt-5 ms-n3 mb-n2 me-1" color="teal-darken-1"
-    ></v-icon
-  >
+  <span
+    v-if="friendStatus === 'online' || friendStatus === 'inactive'"
+    class="status-dot"
+    :class="friendStatus"
+    role="img"
+    :aria-label="$t(friendStatus)"
+  />
 </template>
 
 <script setup>
-
-defineProps(["friendStatus"]);
-
+defineProps({ friendStatus: { type: String, required: true } })
 </script>
+
+<style scoped>
+.status-dot {
+  inline-size: 13px;
+  block-size: 13px;
+  border: 2px solid var(--chat-surface);
+  border-radius: 50%;
+  background: rgb(var(--v-theme-chat-online));
+}
+
+.inactive {
+  background: #e9a83c;
+}
+</style>

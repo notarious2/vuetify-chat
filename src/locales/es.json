@@ -114,5 +114,9 @@
   "emojiObjects": "Objetos",
   "emojiSymbols": "Símbolos",
   "emojiFlags": "Banderas",
-  "usernameCharacters": "Usa solo letras de la A a la Z, números, guiones bajos (_), puntos (.) y guiones (-)."
+  "usernameCharacters": "Usa solo letras de la A a la Z, números, guiones bajos (_), puntos (.) y guiones (-).",
+  "groupsTab": "Grupos",
+  "noChats": "Aún no hay chats. Abre Contactos para iniciar una conversación.",
+  "noContacts": "No se encontraron contactos.",
+  "noMessages": "Envía un mensaje para iniciar la conversación."
 }

@@ -1,29 +1,33 @@
 <template>
-  <!-- style="overflow: auto; color: inherit" class="rounded-0" -->
-  <div id="contactList" class="bg-items">
-    <v-text-field variant="solo" class="mx-3 py-2 search-input" rounded prepend-inner-icon="mdi-magnify" clearable
-      v-model="searchContact" :aria-label="$t('searchContacts')" :placeholder="$t('searchContacts')" hide-details></v-text-field>
-    <v-list v-for="user in filteredUsers()" :key="user.guid" class="bg-items"
-      style="cursor: pointer; user-select: none;" >
-      <v-list-item v-ripple="false" class="list-item mx-3 rounded-lg" @click="userSelected(user.guid)">
-        <v-list-item-title class="d-flex align-center">
-          <div style="width: 45px;">
-            <img v-if="user.user_image && !user.imageError" :src="user.user_image" alt=""
-              class="profile-image" @error="() => handleImageError(user)" />
-            <!-- Image failed to load -->
-            <img v-else-if="user.imageError" :src="notAvailablePhotoURL" class="profile-image" />
-            <img v-else :src="defaultPhotoURL" class="profile-image" />
-          </div>
-          <StatusCircle :friendStatus="friendStatuses[user.guid]" />
-          <p dir="auto">{{ user.first_name }}</p>
-        </v-list-item-title>
-      </v-list-item>
-    </v-list>
+  <contacts-loading v-if="loading" />
+  <div v-else id="contactList" class="contact-list">
+    <v-text-field
+      v-model="searchContact"
+      class="contact-search"
+      :aria-label="$t('searchContacts')"
+      :placeholder="$t('searchContacts')"
+      prepend-inner-icon="mdi-magnify"
+      variant="outlined"
+      density="compact"
+      rounded="lg"
+      clearable
+      hide-details
+    />
+    <conversation-row
+      v-for="user in filteredUsers"
+      :key="user.guid"
+      :name="user.first_name || user.username"
+      :source="user.user_image"
+      :username="user.username"
+      :status="friendStatuses[user.guid]"
+      @click="userSelected(user.guid)"
+    />
+    <p v-if="!filteredUsers.length" class="empty-list">{{ $t('noContacts') }}</p>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useMainStore } from "@/store/mainStore";
 import { useChatStore } from "@/store/chatStore";
 import { useMessageStore } from "@/store/messageStore";
@@ -31,10 +35,8 @@ import { storeToRefs } from "pinia";
 import { useUserStore } from "@/store/userStore";
 import { event } from "vue-gtag";
 
-import StatusCircle from "@/components/StatusCircle.vue";
-
-const defaultPhotoURL = new URL("@/assets/photo-default.png", import.meta.url).href;
-const notAvailablePhotoURL = new URL("@/assets/photo-not-available.png", import.meta.url).href;
+import ContactsLoading from "@/components/ContactsLoading.vue";
+import ConversationRow from "@/components/chat/ConversationRow.vue";
 
 const userStore = useUserStore();
 const chatStore = useChatStore();
@@ -56,6 +58,7 @@ const {
 } = storeToRefs(chatStore);
 
 const searchContact = ref("");
+const loading = ref(true);
 
 const userSelected = async (userGUID) => {
   isSearch.value = false;
@@ -101,71 +104,47 @@ const userSelected = async (userGUID) => {
   }
 };
 
-const filteredUsers = () => {
-  if (!Array.isArray(users.value)) {
-    return;
-  }
-
-  if (users.value === undefined || users.value.length == 0) {
-    return;
-  }
-
-  return users.value.filter(
-    (user) =>
-      !searchContact.value ||
-      user.first_name.toLowerCase().includes(searchContact.value.toLowerCase())
+const filteredUsers = computed(() => {
+  const query = searchContact.value?.trim().toLocaleLowerCase();
+  if (!Array.isArray(users.value)) return [];
+  if (!query) return users.value;
+  return users.value.filter(user =>
+    [user.first_name, user.last_name, user.username].some(name => name?.toLocaleLowerCase().includes(query))
   );
-};
-
-const handleImageError = (user) => {
-  user.imageError = true;
-};
-
-
-const contactsSelectedGA = async () => {
-  event("contacts-selected", {
-    event_category: "analytics",
-    event_label: "Contacts Selected",
-    value: 1,
-  });
-}
+});
 
 onMounted(async () => {
-  await userStore.getUsers();
-  await contactsSelectedGA();
+  try {
+    await userStore.getUsers();
+    event("contacts-selected", {
+      event_category: "analytics",
+      event_label: "Contacts Selected",
+      value: 1,
+    });
+  } catch {
+    messageStore.displaySystemMessage("error", "networkError", 3000);
+  } finally {
+    loading.value = false;
+  }
 });
 </script>
 
 <style scoped>
-
-.list-item:hover {
-  background-color: rgb(var(--v-theme-select));
+.contact-list {
+  display: grid;
+  gap: 3px;
 }
 
-.search-input :deep() .v-field__input {
-  font-size: 15px;
+.contact-search {
+  margin: 4px 2px 9px;
+  background: var(--chat-tint);
+  border-radius: 12px;
 }
 
-#contactList {
-  overflow: auto;
-}
-
-/* Styling the scrollbar */
-#contactList::-webkit-scrollbar {
-  width: 13px;
-  /* Width of the entire scrollbar */
-}
-
-#contactList::-webkit-scrollbar-track {
-  background-color: rgb(var(--v-theme-track));
-  /* Color of the track (the area behind the thumb) */
-
-}
-
-#contactList::-webkit-scrollbar-thumb {
-  background-color: rgb(var(--v-theme-primary));
-  /* Color of the thumb (the draggable part) */
-  border-radius: 6px;
-  /* Roundness of the thumb */
+.empty-list {
+  margin: 18px 8px;
+  color: var(--chat-muted);
+  font-size: .88rem;
+  text-align: center;
 }
 </style>

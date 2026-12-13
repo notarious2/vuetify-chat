@@ -26,6 +26,13 @@ watchEffect(() => {
 
 <style>
 @font-face {
+  font-family: Nunito;
+  src: url('@/assets/home/nunito-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+@font-face {
   font-family: Courgette;
   src: url('@/assets/fonts/Courgette-Regular.ttf');
 }
@@ -33,15 +40,5 @@ watchEffect(() => {
 @font-face {
   font-family: Sriracha;
   src: url('@/assets/fonts/Sriracha-Regular.ttf');
-}
-
-.profile-image {
-  border-radius: 50%;
-  float: inline-start;
-  width:  40px;
-  height: 40px;
-  object-fit: cover; 
-
-
 }
 </style>

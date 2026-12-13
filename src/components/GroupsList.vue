@@ -1,6 +1,5 @@
 <template>
-    <div class="bg-items rounded-bs-lg">
-    </div>
+  <div aria-hidden="true" />
 </template>
 
 <script setup>
