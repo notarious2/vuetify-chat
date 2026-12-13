@@ -8,31 +8,33 @@
             ">
 
       <div class="d-flex align-center">
-        <img :src="ArrowBackImageURL" style="height: 30px; cursor: pointer;" class="mr-3" :class="currentTheme === 'teal'? 'filter-teal' : 'filter-midnight'" @click="goBack" />
+        <button type="button" class="me-3 back-button" :aria-label="$t('back')" @click="goBack">
+          <img :src="ArrowBackImageURL" alt="" :class="currentTheme === 'teal' ? 'filter-teal' : 'filter-midnight'" />
+        </button>
         <img v-if="currentFriendImage && !currentFriendImageError" :src="currentFriendImage" class="profile-image"
-          :alt="`${currentFriendFirstName}_image`" style="cursor: pointer;" @error="handleImageError()"
+          :alt="$t('profilePicture')" style="cursor: pointer;" @error="handleImageError()"
           @click="showPhoto = true" />
-        <img v-else-if="currentFriendImageError" :src="notAvailablePhotoURL" alt="userImageNotAvailable"
+        <img v-else-if="currentFriendImageError" :src="notAvailablePhotoURL" alt=""
           class="profile-image">
-        <img v-else :src="defaultPhotoURL" alt="defaultUserImage" class="profile-image">
+        <img v-else :src="defaultPhotoURL" alt="" class="profile-image">
         <StatusCircle :friendStatus="friendStatuses[currentFriendGUID]" />
-        <span class="ml-1">{{ currentFriendFirstName }}</span>
+        <bdi class="ms-1">{{ currentFriendFirstName }}</bdi>
       </div>
 
       <v-menu :close-on-content-click="false">
         <template v-slot:activator="{ props }">
-          <v-icon v-bind="props" size="large" color="primary">mdi-dots-vertical
+          <v-icon v-bind="props" size="large" color="primary" :aria-label="$t('chatOptions')">mdi-dots-vertical
           </v-icon>
         </template>
         <v-list bg-color="submenu">
-          <v-list-item append-icon="mdi-delete" title="Delete Chat" @click="deleteChat(currentChatGUID)">
+          <v-list-item append-icon="mdi-delete" :title="$t('deleteChat')" @click="deleteChat(currentChatGUID)">
           </v-list-item>
         </v-list>
       </v-menu>
     </v-card-title>
     <v-dialog width="50%" v-model="showPhoto">
       <img :src="currentFriendImage" :class="compactView ? 'image-enlarged-small' : 'image-enlarged-large'"
-        alt="Overlay Image">
+        :alt="$t('profilePicture')">
     </v-dialog>
   </v-card>
 </template>
@@ -72,10 +74,6 @@ const goBack = () => {
   currentFriendUserName.value = "";
   currentFriendFirstName.value = "";
   currentFriendGUID.value = "";
-  window.document.title = "Ponder Pal: Direct Chats"
-
-
-
 }
 
 const handleImageError = () => {
@@ -94,6 +92,15 @@ const deleteChat = async (chatGUID) => {
 </script>
 
 <style scoped>
+.back-button img {
+  display: block;
+  height: 30px;
+}
+
+.back-button:dir(rtl) img {
+  transform: scaleX(-1);
+}
+
 .filter-teal {
   filter: invert(35%) sepia(21%) saturate(3419%) hue-rotate(145deg) brightness(95%) contrast(102%);
 }

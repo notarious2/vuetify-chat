@@ -43,15 +43,15 @@
       <!-- RIGHT PANEL END -->
     </v-row>
     <v-alert v-if="Object.keys(systemMessage).length > 0"
-           height="70px"
+           min-height="70px"
            :color="alertColor"
            style="position: absolute; bottom: 60%"
-           :style="compactView ? 'right: 10%;' : 'right: 30%;'"
+           :style="compactView ? 'inset-inline-end: 10%;' : 'inset-inline-end: 30%;'"
            closable
            theme="dark"
            :icon="alertIcon"
            class="mt-3 text-center text-h6 font-weight-bold mx-auto rounded-xl">
-    {{ systemMessage.content }}
+    {{ $t(systemMessage.key, systemMessage.params) }}
   </v-alert>
   </v-container>
 </template>
@@ -63,9 +63,11 @@ import {
   onUpdated,
   defineAsyncComponent,
   computed,
+  watchEffect,
 } from "vue";
 import { storeToRefs } from "pinia";
 import { useTheme } from 'vuetify'
+import { translate } from '@/locales'
 
 const alertColor = computed(() => {
   switch (systemMessage.value.type) {
@@ -123,12 +125,22 @@ const mainStore = useMainStore();
 const websocketStore = useWebsocketStore();
 const userStore = useUserStore();
 
-const { chatSelected } = storeToRefs(chatStore);
+const { chatSelected, currentFriendFirstName } = storeToRefs(chatStore);
 const { systemMessage } = storeToRefs(messageStore);
 const { isSearch, isChat, isGroup, compactView } = storeToRefs(mainStore);
 const { currentUser, currentTheme } = storeToRefs(userStore);
 
 
+
+watchEffect(() => {
+  let title;
+  if (isSearch.value) title = translate('contacts');
+  else if (isGroup.value) title = translate('groupChats');
+  else if (chatSelected.value && currentFriendFirstName.value) {
+    title = translate('chatWith', { name: currentFriendFirstName.value });
+  } else title = translate('directChats');
+  document.title = `${title} · Ponder Pal`;
+});
 
 // important to render appropriate view
 compactView.value = window.innerWidth < 700 ? true : false;

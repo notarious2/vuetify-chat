@@ -41,7 +41,7 @@ export const useChatStore = defineStore("chat", {
         if (this.pendingClientMessageId === clientMessageId) {
           messageStore.markMessageFailed(clientMessageId);
           this.releaseInputLock();
-          messageStore.displaySystemMessage("error", "The message could not be confirmed", 3000);
+          messageStore.displaySystemMessage("error", "couldNotConfirm", 3000);
         }
       }, 10000);
     },
@@ -202,7 +202,7 @@ export const useChatStore = defineStore("chat", {
       } catch (error) {
         if (this.currentChatGUID === chatGUID) {
           messageStore.loadingMessages = false;
-          messageStore.displaySystemMessage("error", "Could not load messages", 3000);
+          messageStore.displaySystemMessage("error", "couldNotLoad", 3000);
         }
         return;
       }

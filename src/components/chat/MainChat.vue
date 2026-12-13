@@ -11,28 +11,29 @@
         </div>
 
         <div v-show="earliestUnreadMessageIndex === index" class="bg-items text-center py-2">
-          <p class="text-primary font-weight-medium">Unread messages</p>
+          <p class="text-primary font-weight-medium">{{ $t('unreadMessages') }}</p>
         </div>
-        <SpeakerBubble v-if="message.user_guid === currentUser.userGUID" class="ml-auto mr-2">
-          <v-list-item class="py-2 my-3 text-right">
-            <v-list-item-title class="text-wrap">{{
+        <SpeakerBubble v-if="message.user_guid === currentUser.userGUID" class="ms-auto me-2">
+          <v-list-item class="py-2 my-3 text-end">
+            <v-list-item-title class="text-wrap" dir="auto">{{
               message.content
             }}</v-list-item-title>
 
             <v-list-item-subtitle class="mt-1">
               {{ formatTimestamp(message.created_at) }}
 
-              <v-icon v-if="message.failed" color="error" title="Not sent">mdi-alert-circle-outline</v-icon>
-              <v-icon v-else-if="message.is_sending" class="text-gray">mdi-check</v-icon>
-              <v-icon v-else :class="message.is_read ? 'text-blue' : 'text-gray'">mdi-check-all</v-icon>
+              <v-icon v-if="message.failed" color="error" :title="$t('notSent')">mdi-alert-circle-outline</v-icon>
+              <v-icon v-else-if="message.is_sending" class="text-gray" role="img" aria-hidden="false" :aria-label="$t('sent')">mdi-check</v-icon>
+              <v-icon v-else :class="message.is_read ? 'text-blue' : 'text-gray'" role="img" aria-hidden="false"
+                :aria-label="$t(message.is_read ? 'read' : 'sent')">mdi-check-all</v-icon>
             </v-list-item-subtitle>
           </v-list-item>
         </SpeakerBubble>
         <!-- to scroll to unread messages label: scroll-margin: 50px; -->
-        <PartnerBubble v-else style="scroll-margin: 50px;" class="ml-2 partner-msg" :id="message.message_guid"
+        <PartnerBubble v-else style="scroll-margin: 50px;" class="ms-2 partner-msg" :id="message.message_guid"
           :index="index">
-          <v-list-item class="py-2 my-3 ml-2 text-left">
-            <v-list-item-title class="text-wrap">{{ message.content }}
+          <v-list-item class="py-2 my-3 ms-2 text-start">
+            <v-list-item-title class="text-wrap" dir="auto">{{ message.content }}
             </v-list-item-title>
             <v-list-item-subtitle class="mt-2">
               {{ formatTimestamp(message.created_at) }}
@@ -40,15 +41,14 @@
           </v-list-item>
         </PartnerBubble>
       </div>
-      <v-btn v-if="moreMessagesToLoad" @click="loadMoreMessages" class="mt-3 mx-auto" style="text-transform: none">Load
-        More</v-btn>
+      <v-btn v-if="moreMessagesToLoad" @click="loadMoreMessages" class="mt-3 mx-auto" style="text-transform: none">{{ $t('loadMore') }}</v-btn>
     </div>
     <!-- BOTTOM BUTTON FOR SCROLLING / DISPLAYING UNREAD MESSAGES COUNT -->
-    <div style="position: absolute;" :style="compactView ? {top: '85%', right: '7%'} : {top: '88%', right: '5%'}">
+    <div style="position: absolute;" :style="compactView ? {top: '85%', insetInlineEnd: '7%'} : {top: '88%', insetInlineEnd: '5%'}">
       <p v-if="!isBottom && chatStore.getUnreadMessagesforChat(currentChatGUID)"
         style="text-align: center; color: rgb(var(--v-theme-scroll)); font-size: 12px; font-weight: bolder;">
         {{ chatStore.getUnreadMessagesforChat(currentChatGUID) }}</p>
-      <v-btn v-show="!isBottom" icon class="rounded-circle" @click="chatStore.scrollToBottom('smooth')"
+      <v-btn v-show="!isBottom" icon class="rounded-circle" :aria-label="$t('scrollBottom')" @click="chatStore.scrollToBottom('smooth')"
         style="width: 35px; height: 35px;">
         <v-icon size="x-large" color="scroll">mdi-chevron-down</v-icon>
       </v-btn>

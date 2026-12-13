@@ -1,6 +1,6 @@
 <template>
   <v-app-bar flat id="app-bar" color="appbar" v-if="isGroup || isSearch || !compactView || compactView&&!chatSelected">
-    <router-link :to="{ name: 'Home' }" style="text-decoration: none; color: inherit" class="ml-2">
+    <router-link :to="{ name: 'Home' }" style="text-decoration: none; color: inherit" class="ms-2">
       <v-app-bar-title>
         <v-icon icon="mdi-chat" color="logoleft" style="z-index: 1;" />
         <v-icon icon="mdi-chat" color="logoright" style="transform: scaleX(-1);" class="ml-n5" />
@@ -9,30 +9,32 @@
       </v-app-bar-title>
     </router-link>
 
-    <div class="ml-auto" style="font-family: Sriracha">
+    <div class="ms-auto me-2" style="font-family: Sriracha">
 
       <div v-if="isLoggedIn" class="menu">
-        <router-link class="link" :to="{ name: 'Chat' }">Chat</router-link>
+        <language-picker />
+        <router-link class="link" :to="{ name: 'Chat' }">{{ $t('chat') }}</router-link>
         <v-menu :close-on-content-click="false">
           <template v-slot:activator="{ props }">
-            <v-list-item v-bind="props">
-              <img v-if="currentUser.userImage && !userImageError" :src="currentUser.userImage" alt="userImage"
+            <v-list-item v-bind="props" :aria-label="$t('accountMenu')">
+              <img v-if="currentUser.userImage && !userImageError" :src="currentUser.userImage" :alt="$t('profilePicture')"
                 class="profile-image" @error="() => handleImageError()">
-              <img v-else-if="userImageError" :src="notAvailablePhotoURL" alt="userImageNotAvailable"
+              <img v-else-if="userImageError" :src="notAvailablePhotoURL" :alt="$t('profilePicture')"
                 class="profile-image">
-              <img v-else :src="defaultPhotoURL" alt="defaultUserImage" class="profile-image">
+              <img v-else :src="defaultPhotoURL" :alt="$t('profilePicture')" class="profile-image">
             </v-list-item>
           </template>
           <v-list bg-color="submenu">
-            <v-list-item>View Profile</v-list-item>
-            <v-list-item @click="logoutAndRedirect">Logout</v-list-item>
+            <v-list-item>{{ $t('profile') }}</v-list-item>
+            <v-list-item @click="logoutAndRedirect">{{ $t('logout') }}</v-list-item>
           </v-list>
         </v-menu>
       </div>
 
       <div v-else class="menu">
-        <router-link class="link" :to="{ name: 'Login' }">Login</router-link>
-        <router-link class="link mr-5" :to="{ name: 'Register' }">Register</router-link>
+        <language-picker />
+        <router-link class="link" :to="{ name: 'Login' }">{{ $t('login') }}</router-link>
+        <router-link class="link" :to="{ name: 'Register' }">{{ $t('register') }}</router-link>
       </div>
 
     </div>
@@ -49,6 +51,8 @@ import { useRouter } from "vue-router";
 import { ref } from "vue";
 import { useTheme } from 'vuetify'
 
+import LanguagePicker from "@/components/LanguagePicker.vue";
+
 const router = useRouter();
 const userStore = useUserStore();
 const mainStore = useMainStore();
@@ -56,7 +60,7 @@ const chatStore = useChatStore();
 
 
 const { isLoggedIn, currentUser } = storeToRefs(userStore);
-const { compactView, isChat, isGroup, isSearch } = storeToRefs(mainStore);
+const { compactView, isGroup, isSearch } = storeToRefs(mainStore);
 const { chatSelected } = storeToRefs(chatStore);
 
 const defaultPhotoURL = new URL("@/assets/photo-default.png", import.meta.url).href;
@@ -82,13 +86,19 @@ const handleImageError = () => {
 </script>
 
 <style scoped>
-#app-bar {
-  /* background: radial-gradient(801px at 4.2% 16.4%, rgba(104, 211, 218, 0.99) 0%, rgb(184, 77, 235) 88.8%); */
+@media (max-width: 420px) {
+  #app-bar :deep(.v-app-bar-title) {
+    font-size: .9rem;
+  }
+
+  .link {
+    font-size: .825rem;
+  }
 }
 
 .menu {
   display: flex;
-  gap: 20px;
+  gap: clamp(3px, 1vw, 15px);
   align-items: center;
 }
 
@@ -96,6 +106,7 @@ const handleImageError = () => {
 .link {
   text-decoration: none;
   color: black;
+  text-align: center;
 }
 
 a.router-link-active {

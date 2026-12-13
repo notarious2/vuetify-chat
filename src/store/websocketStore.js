@@ -49,11 +49,11 @@ export const useWebsocketStore = defineStore("websocket", {
         const isReconnect = this.reconnectAttempts > 0;
         this.reconnectAttempts = 0;
         if (isReconnect) {
-          messageStore.displaySystemMessage("success", "Websocket connection re-established", 2000);
+          messageStore.displaySystemMessage("success", "reconnected", 2000);
           // messages, read receipts and new chats may have been missed while disconnected
           await this.resynchronize();
         } else {
-          messageStore.displaySystemMessage("success", "Websocket connected", 1000);
+          messageStore.displaySystemMessage("success", "connected", 1000);
         }
         console.log("WebSocket connected");
       });
@@ -95,7 +95,7 @@ export const useWebsocketStore = defineStore("websocket", {
       // exponential backoff: 1 s, 2 s, 4 s ... up to 30 s, for as long as the user is logged in
       const delay = Math.min(MAX_RECONNECT_DELAY_MS, 1000 * 2 ** this.reconnectAttempts);
       this.reconnectAttempts++;
-      messageStore.displaySystemMessage("error", "Websocket disconnected, reconnecting...");
+      messageStore.displaySystemMessage("error", "disconnectedRetry");
 
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = setTimeout(async () => {
@@ -152,7 +152,7 @@ export const useWebsocketStore = defineStore("websocket", {
       const messageStore = useMessageStore();
 
       if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-        messageStore.displaySystemMessage("error", "Not connected: the message was not sent", 3000);
+        messageStore.displaySystemMessage("error", "notConnected", 3000);
         return null;
       }
 
@@ -162,7 +162,7 @@ export const useWebsocketStore = defineStore("websocket", {
         const friendGUID = chatStore.currentFriendGUID;
         const newChat = await chatStore.createDirectChat(friendGUID);
         if (!newChat) {
-          messageStore.displaySystemMessage("error", "Could not start the chat", 3000);
+          messageStore.displaySystemMessage("error", "couldNotStart", 3000);
           return null;
         }
         // find unassigned chat from directChats and update unassigned chat based on new chat data
@@ -201,7 +201,7 @@ export const useWebsocketStore = defineStore("websocket", {
       if (chatStore.pendingClientMessageId && SEND_ERRORS.includes(receivedMessage.message)) {
         useMessageStore().markMessageFailed(chatStore.pendingClientMessageId);
         chatStore.releaseInputLock();
-        useMessageStore().displaySystemMessage("error", `Message not sent: ${receivedMessage.message}`, 3000);
+        useMessageStore().displaySystemMessage("error", "notSent", 3000);
       }
     },
 
@@ -404,8 +404,9 @@ export const useWebsocketStore = defineStore("websocket", {
         // display Chat was deleted message
         messageStore.displaySystemMessage(
           "info",
-          `Chat has been deleted by ${receivedMessage.user_name}`,
-          3000
+          "chatDeleted",
+          3000,
+          { name: receivedMessage.user_name }
         );
         await chatStore.disselectChat(receivedMessage.chat_guid);
       }

@@ -80,6 +80,7 @@ const routes = [
   },
   {
     path: "/callback/",
+    name: "GoogleCallback",
     component: () => import("@/views/GoogleCallback.vue"),
   }
 ];
