@@ -1,4 +1,7 @@
 {
+  "messageTooLong": "संदेश में अधिकतम 5,000 वर्ण हो सकते हैं।",
+  "profileFieldTooLong": "अधिकतम 150 वर्ण दर्ज करें।",
+  "passwordTooLong": "पासवर्ड में अधिकतम 128 वर्ण हो सकते हैं।",
   "retryMessage": "संदेश फिर से भेजें",
   "loadingChats": "चैट लोड हो रही हैं…",
   "couldNotLoadChats": "आपकी चैट लोड नहीं हो सकीं।",

@@ -134,8 +134,10 @@ const { handleSubmit, isSubmitting } = useForm({
     username(value) {
       if (!value) {
         return "required"
-      } else if (value?.length < 2) {
+      } else if (value.length < 2) {
         return "minTwo";
+      } else if (value.length > 150) {
+        return "profileFieldTooLong";
       } else if (/\s/.test(value)) {
         return "noSpaces";
       } else if (!/^[A-Za-z0-9_.-]+$/.test(value)) {
@@ -154,9 +156,10 @@ const { handleSubmit, isSubmitting } = useForm({
       return "validEmail";
     },
     password(value) {
-      if (value?.length >= 6) return true;
-
-      return "minPassword";
+      const length = Array.from(value ?? "").length;
+      if (length < 6) return "minPassword";
+      if (length > 128) return "passwordTooLong";
+      return true;
     },
 
     profileImage(value) {

@@ -1,4 +1,7 @@
 {
+  "messageTooLong": "消息最多可包含 5000 个字符。",
+  "profileFieldTooLong": "请输入不超过 150 个字符。",
+  "passwordTooLong": "密码最多可包含 128 个字符。",
   "retryMessage": "重发消息",
   "loadingChats": "正在加载聊天…",
   "couldNotLoadChats": "无法加载聊天。",

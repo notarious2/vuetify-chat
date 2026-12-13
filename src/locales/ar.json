@@ -1,4 +1,7 @@
 {
+  "messageTooLong": "يمكن أن تحتوي الرسالة على ٥٬٠٠٠ حرف كحد أقصى.",
+  "profileFieldTooLong": "أدخل ١٥٠ حرفًا كحد أقصى.",
+  "passwordTooLong": "يمكن أن تحتوي كلمة المرور على ١٢٨ حرفًا كحد أقصى.",
   "retryMessage": "إعادة إرسال الرسالة",
   "loadingChats": "جارٍ تحميل المحادثات…",
   "couldNotLoadChats": "تعذّر تحميل محادثاتك.",

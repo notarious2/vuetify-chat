@@ -42,18 +42,23 @@
           :aria-label="$t('typeMessage')"
           :placeholder="$t('typeMessage')"
           :readonly="inputLocked || loadingMessages"
+          :aria-invalid="messageTooLong || undefined"
+          :aria-describedby="messageTooLong ? 'composer-length-error' : undefined"
           @keydown.enter.exact="onEnter"
           @input="websocketStore.handleUserTyping"
         />
 
         <button
           type="submit" class="send-button"
-          :disabled="inputLocked || loadingMessages || !messageToSend.trim()"
+          :disabled="inputLocked || loadingMessages || !messageToSend.trim() || messageTooLong"
           :aria-label="$t('sendMessage')"
         >
           <v-icon icon="mdi-send" size="22" />
         </button>
       </form>
+      <p v-if="messageTooLong" id="composer-length-error" class="composer-error" role="status">
+        {{ $t('messageTooLong') }}
+      </p>
     </footer>
 
     <v-dialog
@@ -136,6 +141,7 @@ const messageToSend = computed({
     }
   },
 });
+const messageTooLong = computed(() => Array.from(messageToSend.value).length > 5000);
 const textInput = ref(null);
 const attachmentInput = ref(null);
 
@@ -206,7 +212,7 @@ const onEnter = (event) => {
 const sendMessage = async () => {
   const friendGUID = currentFriendGUID.value;
   const content = messageToSend.value;
-  if (inputLocked.value || loadingMessages.value || content.trim() === "") {
+  if (inputLocked.value || loadingMessages.value || messageTooLong.value || content.trim() === "") {
     return;
   }
   // make input not editable before the server confirms the message
@@ -250,6 +256,13 @@ const sendMessage = async () => {
   min-width: 0;
   min-height: 0;
   width: 100%;
+}
+
+.composer-error {
+  padding-inline: 12px;
+  margin-block: 4px 0;
+  color: rgb(var(--v-theme-error));
+  font-size: .875rem;
 }
 
 .thread-footer {

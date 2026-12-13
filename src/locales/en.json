@@ -1,4 +1,7 @@
 {
+  "messageTooLong": "Messages can contain up to 5,000 characters.",
+  "profileFieldTooLong": "Enter no more than 150 characters.",
+  "passwordTooLong": "Passwords can contain up to 128 characters.",
   "retryMessage": "Retry message",
   "loadingChats": "Loading chats…",
   "couldNotLoadChats": "Couldn’t load your chats.",
