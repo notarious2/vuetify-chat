@@ -129,27 +129,22 @@ export const useMessageStore = defineStore("messages", {
       this.earliestUnreadMessageIndex = false;
     },
 
-    updateMessagesReadStatus(lastReadMessageDate) {
-      const userStore = useUserStore();
-      const currentDate = new Date(lastReadMessageDate);
+    messagesThrough(lastReadMessageGUID, lastReadMessageDate) {
+      const index = this.currentChatMessages.findIndex(message => message.message_guid === lastReadMessageGUID);
+      if (index !== -1) {
+        return this.currentChatMessages.slice(index);
+      }
 
-      // Check if the message is older than or equal to the lastReadMessageDate,
-      // belongs to the specified user
-      for (let i = 0; i < this.currentChatMessages.length; i++) {
-        const message = this.currentChatMessages[i];
-        const messageDate = new Date(message.created_at);
+      // If the pointer is outside the loaded page, do not infer ordering for tied timestamps.
+      const timestamp = Date.parse(lastReadMessageDate);
+      return this.currentChatMessages.filter(message => Date.parse(message.created_at) < timestamp);
+    },
 
-        if (
-          messageDate <= currentDate &&
-          message.user_guid === userStore.currentUser.userGUID
-        ) {
-          // Exit the loop if the message is already read
-          if (message.is_read) break;
-
-          // Marking message read with 0.5 second delay
-          setTimeout(() => {
-            this.currentChatMessages[i].is_read = true;
-          }, 500);
+    updateMessagesReadStatus(lastReadMessageGUID, lastReadMessageDate) {
+      const userGUID = useUserStore().currentUser.userGUID;
+      for (const message of this.messagesThrough(lastReadMessageGUID, lastReadMessageDate)) {
+        if (message.message_guid && message.user_guid === userGUID) {
+          message.is_read = true;
         }
       }
     },
@@ -212,14 +207,11 @@ export const useMessageStore = defineStore("messages", {
       if (isNaN(lastReadDate)) {
         return;
       }
-      this.currentChatMessages.forEach((message) => {
-        if (
-          message.user_guid !== userStore.currentUser.userGUID &&
-          new Date(message.created_at) <= lastReadDate
-        ) {
+      for (const message of this.messagesThrough(lastReadMessageGUID, lastReadMessageCreatedAt)) {
+        if (message.user_guid !== userStore.currentUser.userGUID) {
           message.is_read = true;
         }
-      });
+      }
       if (
         Object.keys(this.lastReadMessage).length === 0 ||
         lastReadDate > this.lastReadMessage.created_at

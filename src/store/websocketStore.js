@@ -384,6 +384,7 @@ export const useWebsocketStore = defineStore("websocket", {
         // the friend read own messages: show blue ticks, but only in the chat the event belongs to
         if (isCurrentChat) {
           messageStore.updateMessagesReadStatus(
+            receivedMessage.last_read_message_guid,
             receivedMessage.last_read_message_created_at
           );
         }
