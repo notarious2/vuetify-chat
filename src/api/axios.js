@@ -17,11 +17,10 @@ axiosInstance.interceptors.response.use(
   },
   async (error) => {
     const originalRequest = error.config;
-    console.log("ORIGINAL REQUEST URL", originalRequest);
     // if refresh token is invalid
-    if (error.response && error.response && originalRequest.url === "/refresh/") {
-      const userStore = useUserStore(pinia);
-      userStore.isLoggedIn = false;
+    if (error.response && originalRequest.url === "/refresh/") {
+      // the session is over: forget this user's data in this tab
+      await useUserStore(pinia).clearSession();
       router.push("/login/");
     }
     else if (error.response && error.response.status === 401) {
@@ -40,11 +39,9 @@ axiosInstance.interceptors.response.use(
     }
     // catch a case when there are no http-only cookies (access token)
     // then mark user as logged out
-    if (error.response && error.response.status === 422 && error.response.data.detail[0].loc[1] === 'access_token') {
-      const userStore = useUserStore(pinia);
-      userStore.isLoggedIn = false;
+    if (error.response && error.response.status === 422 && error.response.data?.detail?.[0]?.loc?.[1] === 'access_token') {
+      await useUserStore(pinia).clearSession();
       router.push("/login/");
-
     }
     // For other error cases, re-throw the error
     throw error;

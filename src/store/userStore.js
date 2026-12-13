@@ -1,6 +1,8 @@
 import { defineStore } from "pinia";
 import axios from "@/api/axios";
 import { useWebsocketStore } from "@/store/websocketStore";
+import { useObserverStore } from "@/store/observerStore";
+import { resetAllPiniaStores } from "@/store";
 
 export const useUserStore = defineStore("user", {
   state: () => {
@@ -135,15 +137,26 @@ export const useUserStore = defineStore("user", {
     },
 
     async logout() {
-      const websocketStore = useWebsocketStore();
+      // synchronously, before any await: callers navigate away right away and the route guards
+      // must already see the user as logged out (otherwise they redirect back to the chat)
+      this.isLoggedIn = false;
       try {
-        this.isLoggedIn = false;
         await axios.get("/logout/");
-        await websocketStore.disconnectWebsocket("logout");
       } catch (error) {
         console.error("Error during log out:", error);
-        throw error;
+      } finally {
+        await this.clearSession();
       }
+    },
+
+    /**
+     * Forgets everything about the current user in this tab: closes the websocket and resets all stores,
+     * so that the next user who logs in here never sees the previous user's chats or messages.
+     */
+    async clearSession() {
+      await useWebsocketStore().disconnectWebsocket("logout");
+      useObserverStore().disconnectObserver();
+      resetAllPiniaStores();
     },
 
     setEmptyFriendStatuses() {
