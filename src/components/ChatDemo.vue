@@ -167,6 +167,7 @@ form button:disabled {
 input {
   flex: 1;
   min-width: 0;
+  color: inherit;
   border-radius: 24px;
   padding: 12px 16px;
 }
