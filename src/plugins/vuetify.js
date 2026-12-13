@@ -10,9 +10,11 @@ import "vuetify/styles";
 
 // Composables
 import { createVuetify } from "vuetify";
+import { language, vuetifyMessages } from "@/locales";
 
 // https://vuetifyjs.com/en/introduction/why-vuetify/#feature-guides
 export default createVuetify({
+  locale: { locale: language.value, messages: vuetifyMessages },
   theme: {
     defaultTheme: 'teal',
     themes: {

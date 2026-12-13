@@ -32,4 +32,9 @@
   bottom: -10px; /* Position from the bottom edge of the bubble */
   transform: rotate(-115deg);
 }
+.bubble-bottom-right:dir(rtl)::before {
+  right: auto;
+  left: 10px;
+  transform: scaleX(-1) rotate(-115deg);
+}
 </style>

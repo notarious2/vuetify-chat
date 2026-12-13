@@ -1,40 +1,44 @@
 <template>
-  <v-card class="mx-auto mt-10 py-5 px-5" color="teal-lighten-4" width="400px" rounded="lg"
+  <v-card class="mx-auto mt-10 py-5 px-5" color="teal-lighten-4" width="400" max-width="100%" rounded="lg"
     style="font-family: Sriracha;">
     <v-card-text class="text-center text-h5" style="font-family: Sriracha !important;">
-      Login to continue
+      {{ $t('loginHeading') }}
     </v-card-text>
     <form @submit.prevent="submit">
-      <v-text-field v-model="username.value.value" :error-messages="username.errorMessage.value" label="Username or Email"
+      <v-text-field v-model="username.value.value" :error-messages="username.errorMessage.value && $t(username.errorMessage.value)" :label="$t('usernameOrEmail')"
         bg-color="teal-lighten-5" clearable class="my-3"></v-text-field>
 
-      <v-text-field v-model="password.value.value" label="Password" :error-messages="password.errorMessage.value"
-        bg-color="teal-lighten-5" counter :type="passwordType" :append-inner-icon="passwordIcon"
-        @click:append-inner="toggleShow"></v-text-field>
+      <v-text-field v-model="password.value.value" :label="$t('password')" :error-messages="password.errorMessage.value && $t(password.errorMessage.value)"
+        bg-color="teal-lighten-5" counter :type="showPassword ? 'text' : 'password'">
+        <template #append-inner>
+          <button type="button" :aria-label="$t(showPassword ? 'hidePassword' : 'showPassword')" @click="showPassword = !showPassword">
+            <v-icon :icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'" />
+          </button>
+        </template>
+      </v-text-field>
 
       <v-row justify="center" align="center">
-        <v-col cols="auto">
+        <v-col cols="12">
           <v-hover v-slot:default="{ isHovering, props }">
-            <v-btn v-bind="props" :color="isHovering ? 'teal-lighten-3' : ''" class="my-3 rounded-lg" width="400px"
+            <v-btn v-bind="props" :color="isHovering ? 'teal-lighten-3' : ''" class="my-3 rounded-lg" block
               size="large" type="submit">
-              Login
+              {{ $t('login') }}
             </v-btn>
           </v-hover>
         </v-col>
       </v-row>
     </form>
     <div class="text-center mt-3">
-      Don't have an account yet?
-      <a href="/register/" class="text-teal-darken-1 text-decoration-none font-weight-medium">Register</a>
+      {{ $t('noAccount') }}
+      <a href="/register/" class="text-teal-darken-1 text-decoration-none font-weight-medium">{{ $t('register') }}</a>
     </div>
-    <div v-if="loginError" class="text-red text-center">{{ loginError }}</div>
+    <div v-if="loginError" class="text-red text-center">{{ language === 'en' && backendError ? backendError : $t(loginError) }}</div>
 
-    <p class="decorated mt-5" style="user-select: none;"><span>or</span></p>
+    <p class="decorated mt-5" style="user-select: none;"><span>{{ $t('or') }}</span></p>
 
     <div class="bg-white rounded-lg py-2 my-3 d-flex" id="google" @click="userStore.googleAuthenticate">
-      <v-icon class="ml-5" color="teal-darken-3" size="x-large">mdi-google</v-icon>
-      <button class="mx-auto my-auto" style="user-select: none">Continue with
-        Google
+      <v-icon class="ms-5" color="teal-darken-3" size="x-large">mdi-google</v-icon>
+      <button class="mx-auto my-auto" style="user-select: none">{{ $t('continueGoogle') }}
       </button>
     </div>
 
@@ -44,6 +48,7 @@
 <script setup>
 
 import { ref } from "vue";
+import { language } from "@/locales";
 import { useField, useForm } from "vee-validate";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/store/userStore";
@@ -55,6 +60,7 @@ import { event } from "vue-gtag";
 const userStore = useUserStore();
 const router = useRouter();
 const loginError = ref(null);
+const backendError = ref(null);
 const theme = useTheme();
 
 
@@ -66,17 +72,17 @@ const { handleSubmit, handleReset } = useForm({
     username(value) {
 
       if (!value) {
-        return "Field cannot be blank"
+        return "required"
       } else if (value?.length < 2) {
-        return "Field needs to be at least 2 characters";
+        return "minTwo";
       } else if (/\s/.test(value)) {
-        return "Field cannot contain spaces";
+        return "noSpaces";
       }
       return true;
     },
     password(value) {
       if (value?.length >= 6) return true;
-      return "Password needs to be at least 6 characters";
+      return "minPassword";
     },
   },
 });
@@ -95,13 +101,12 @@ const submit = handleSubmit(async (userData) => {
       router.push("/chat/"), 50;
     });
   } catch (error) {
-    console.log("ERROR", error);
+    const detail = error.response?.data?.detail;
+    backendError.value = typeof detail === "string" ? detail : null;
     if (error.message === "Network Error") {
-      loginError.value = "Network error";
-    } else if (error.response?.data?.detail) {
-      loginError.value = error.response.data.detail;
+      loginError.value = "networkError";
     } else {
-      loginError.value = "An error occurred during login";
+      loginError.value = "loginError";
     }
   }
 });
@@ -109,22 +114,7 @@ const submit = handleSubmit(async (userData) => {
 const username = useField("username");
 const password = useField("password");
 
-const passwordIcon = ref("mdi-eye");
 const showPassword = ref(false);
-const passwordType = ref("password");
-
-const toggleShow = () => {
-  showPassword.value = !showPassword.value;
-  if (showPassword.value) {
-    passwordType.value = "text";
-    passwordIcon.value = "mdi-eye-off"
-
-
-  } else {
-    passwordType.value = "password";
-    passwordIcon.value = "mdi-eye"
-  }
-}
 
 const loginGA = () => {
   event("user-logged-in", {

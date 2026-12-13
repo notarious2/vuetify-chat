@@ -1,9 +1,9 @@
 <template>
     <v-col class="d-flex bg-icons" style="height: 700px">
         <div class="my-auto mx-auto">
-            <img :src="imageURL" style="height: 100px; margin-left: 15%;"  />
+            <img :src="imageURL" style="height: 100px; margin-inline-start: 15%;"  />
 
-            <p class="ml-auto" style="user-select: none;">Coming up soon...</p>
+            <p class="ml-auto" style="user-select: none;">{{ $t('comingSoon') }}</p>
         </div>
     </v-col>
 </template>

@@ -1,6 +1,8 @@
+import { language } from '@/locales';
+
 export const formatTimestamp = (timestampString) => {
   const date = new Date(timestampString);
-  return date.toLocaleTimeString([], {
+  return date.toLocaleTimeString(language.value, {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -11,7 +13,7 @@ export const formatTimestamp = (timestampString) => {
 export const formatDate = (timestampString) => {
   const date = new Date(timestampString);
   const options = { weekday: "long", day: "numeric", month: "long" };
-  return date.toLocaleDateString(undefined, options);
+  return date.toLocaleDateString(language.value, options);
 };
 
 export const formatTimeFromDateString = (dateString) => {
@@ -28,24 +30,17 @@ export const formatTimeFromDateString = (dateString) => {
     date.getMonth() === currentDate.getMonth() &&
     date.getFullYear() === currentDate.getFullYear()
   ) {
-    const hours = date.getHours();
-    const minutes = date.getMinutes();
-    return `${hours.toString().padStart(2, "0")}:${minutes
-      .toString()
-      .padStart(2, "0")}`;
+    return formatTimestamp(date);
   }
 
   if (
     date.getFullYear() === currentDate.getFullYear() &&
     getWeekNumber(currentDate) === getWeekNumber(date)
   ) {
-    return date.toLocaleDateString("en-US", { weekday: "long" });
+    return date.toLocaleDateString(language.value, { weekday: "long" });
   }
 
-  // Format as day/month like 5/08
-  const day = date.getDate().toString().padStart(2, "0");
-  const month = (date.getMonth() + 1).toString().padStart(2, "0"); // Month is 0-based
-  return `${day}/${month}`;
+  return date.toLocaleDateString(language.value, { day: "2-digit", month: "2-digit" });
 };
 
 function getWeekNumber(d) {

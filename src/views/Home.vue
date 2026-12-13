@@ -5,8 +5,8 @@
         <source media="(max-aspect-ratio: 4/5), (max-width: 700px)" :srcset="night ? nightPortrait : dayPortrait">
         <img :src="night ? nightScene : dayScene" alt="" fetchpriority="high">
       </picture>
-      <span class="bubble hello">Hey, you there? 👋</span>
-      <span class="bubble reply">Always! 💛</span>
+      <span class="bubble hello">{{ $t('helloBubble') }}</span>
+      <span class="bubble reply">{{ $t('replyBubble') }}</span>
     </div>
 
     <header>
@@ -19,14 +19,15 @@
         Ponder Pal
       </router-link>
 
-      <nav aria-label="Account">
+      <nav class="account-nav" :aria-label="$t('account')">
+        <language-picker />
         <button class="theme" type="button" :aria-label="themeLabel" :title="themeLabel" @click="toggleNight">
           <v-icon :icon="night ? 'mdi-white-balance-sunny' : 'mdi-weather-night'" size="23" />
         </button>
-        <button v-if="user.isLoggedIn" type="button" @click="logout">Log out</button>
-        <router-link v-else :to="{ name: 'Login' }">Log in</router-link>
+        <button v-if="user.isLoggedIn" class="account-link" type="button" @click="logout">{{ $t('logout') }}</button>
+        <router-link v-else class="account-link" :to="{ name: 'Login' }">{{ $t('login') }}</router-link>
         <router-link class="pill signup" :to="destination">
-          {{ user.isLoggedIn ? 'Open chat' : 'Sign up' }}
+          {{ $t(user.isLoggedIn ? 'openChat' : 'register') }}
         </router-link>
       </nav>
     </header>
@@ -37,10 +38,10 @@
           <path fill="#ffbd25" d="M21 15Q23 39 42 43Q23 46 21 71Q17 47 0 43Q18 39 21 15Z"/>
           <path fill="white" d="M53 0Q55 14 66 17Q55 19 53 34Q51 19 40 17Q51 14 53 0ZM53 51Q55 61 63 63Q55 65 53 75Q51 65 43 63Q51 61 53 51Z"/>
         </svg>
-        Stay close,<br>
-        from <span>anywhere.<svg class="underline" viewBox="0 0 420 24" preserveAspectRatio="none" aria-hidden="true">
+        {{ $t('homeLead') }}<br>
+        {{ headline[0] }}<span>{{ headline[1] }}<svg class="underline" viewBox="0 0 420 24" preserveAspectRatio="none" aria-hidden="true">
           <path fill="currentColor" d="M3 20C81 0 261-9 403 12Q420 16 413 19C284 6 137 10 6 24Q-3 24 3 20Z"/>
-        </svg></span>
+        </svg></span>{{ headline[2] }}
         <svg class="plane" viewBox="0 0 185 124" fill="none" aria-hidden="true">
           <path d="M3 111c55 20 108-41 71-50-44-9-3 83 58-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="6 8"/>
           <path d="m95 30 86-27-32 71-16-24-18 12 4-20Z" fill="#fff"/>
@@ -48,17 +49,17 @@
           <path d="m115 62 18-12-8-5Z" fill="#387bf4"/>
         </svg>
       </h1>
-      <p>Chat in real time, see who’s online, and share the little moments with friends on Ponder Pal.</p>
+      <p>{{ $t('homeDescription') }}</p>
       <div class="actions">
         <router-link class="pill primary" :to="destination">
-          {{ user.isLoggedIn ? 'Back to chat' : 'Start chatting' }}
-          <v-icon icon="mdi-arrow-right" size="22" />
+          {{ $t(user.isLoggedIn ? 'backToChat' : 'startChatting') }}
+          <v-icon icon="mdi-arrow-right" size="22" class="directional-icon" />
         </router-link>
-        <v-dialog v-model="showDemo" max-width="420" aria-label="Chat demo">
+        <v-dialog v-model="showDemo" max-width="420" :aria-label="$t('demo')">
           <template #activator="{ props }">
             <button v-bind="props" class="pill demo" type="button">
               <v-icon icon="mdi-play-circle-outline" size="23" />
-              Try demo
+              {{ $t('tryDemo') }}
             </button>
           </template>
           <chat-demo @close="showDemo = false" />
@@ -69,10 +70,12 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useTheme } from 'vuetify'
 import { useUserStore } from '@/store/userStore'
 import ChatDemo from '@/components/ChatDemo.vue'
+import LanguagePicker from '@/components/LanguagePicker.vue'
+import { translate } from '@/locales'
 import dayScene from '@/assets/home/day.webp'
 import nightScene from '@/assets/home/night.webp'
 import dayPortrait from '@/assets/home/day-portrait.webp'
@@ -85,11 +88,8 @@ const theme = useTheme()
 const destination = computed(() => ({ name: user.isLoggedIn ? 'Chat' : 'Register' }))
 const showDemo = ref(false)
 const night = ref(localStorage.getItem('ponder-home-night') === 'true')
-const themeLabel = computed(() => night.value ? 'Switch to day' : 'Switch to night')
-
-onMounted(() => {
-  document.title = 'Welcome to Ponder Pal'
-})
+const themeLabel = computed(() => translate(night.value ? 'switchDay' : 'switchNight'))
+const headline = computed(() => translate('homeHighlight').split(/<\/?accent>/))
 
 function toggleNight() {
   night.value = !night.value
@@ -185,7 +185,7 @@ nav {
   background: #ffffff40;
 }
 
-nav > :nth-child(2):hover {
+.account-link:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -193,7 +193,8 @@ nav > :nth-child(2):hover {
 .pill {
   justify-content: center;
   gap: 10px;
-  padding: 0 1.55em;
+  padding: .55em 1.55em;
+  text-align: center;
   border-radius: 100px;
   transition: transform .18s ease, box-shadow .18s ease;
 }
@@ -357,7 +358,7 @@ p {
   }
 
   .actions .pill {
-    padding: 0 1em;
+    padding: .45em 1em;
   }
 
   .bubble {
@@ -365,7 +366,7 @@ p {
   }
 
   .hello {
-    left: 14%;
+    left: 11.5%;
   }
 
   .reply {
@@ -409,12 +410,12 @@ p {
 
   nav {
     font-size: .88rem;
-    gap: 12px;
+    gap: 8px;
   }
 
   .signup {
     min-height: 40px;
-    padding: 0 1em;
+    padding: .45em 1em;
   }
 
   .theme {
@@ -451,11 +452,38 @@ p {
 
   .actions .pill {
     gap: 6px;
-    padding: 0 1em;
+    padding: .45em 1em;
   }
 
   .bubble {
     font-size: clamp(.8rem, 3.5vw, 1rem);
+  }
+}
+
+@media (max-width: 520px) {
+  header {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .account-nav {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .bubble {
+    max-width: 47%;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .plane, .sparkles {
+    display: none;
   }
 }
 
@@ -467,6 +495,27 @@ p {
 
   .actions {
     font-size: .9rem;
+  }
+}
+
+.home:dir(rtl) .directional-icon {
+  transform: scaleX(-1);
+}
+
+.home:not(:lang(en)) h1 {
+  font-size: clamp(2.15rem, min(6.1vw, 9.1vh), 7rem);
+  letter-spacing: -.025em;
+}
+
+.home:lang(ar) h1,
+.home:lang(hi) h1 {
+  line-height: 1.2;
+  letter-spacing: normal;
+}
+
+@media (max-width: 700px) {
+  .home:not(:lang(en)) h1 {
+    font-size: clamp(2rem, 8.3vw, 4.2rem);
   }
 }
 

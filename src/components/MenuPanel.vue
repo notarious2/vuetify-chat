@@ -4,36 +4,39 @@
     <div class="mt-5 mb-3 d-flex justify-space-around">
       <v-menu :close-on-content-click="false" @click:outside="clickedOutside">
         <template v-slot:activator="{ props }">
-          <v-icon v-bind="props" size="large" class="flex-grow-1" id="icon-settings" @click="settingsClicked"
+          <v-icon v-bind="props" size="large" class="flex-grow-1" id="icon-settings" :aria-label="$t('settings')" @click="settingsClicked"
             :color="settingsColor">mdi-tune
           </v-icon>
         </template>
-        <v-list bg-color="submenu" width="180px" class="ml-2">
+        <v-list bg-color="submenu" min-width="180" class="ms-2">
           <!-- <v-list-item class="settings-items" append-icon="mdi-close">
           </v-list-item> -->
-          <v-list-item class="settings-items" title="Settings">
+          <v-list-item class="settings-items" :title="$t('settings')">
           </v-list-item>
-          <v-list-item class="settings-items" title="Logout" @click="logout">
+          <v-list-item class="settings-items" :title="$t('logout')" @click="logout">
+          </v-list-item>
+          <v-list-item>
+            <language-picker />
           </v-list-item>
           <v-list-item class="mb-n2">
-            <v-switch v-model="currentTheme" true-value="teal" false-value="midnight" :label="currentTheme==='teal'? 'Teal' : 'Midnight'" inset
+            <v-switch v-model="currentTheme" true-value="teal" false-value="midnight" :label="$t(currentTheme === 'teal' ? 'themeTeal' : 'themeMidnight')" inset
               color="teal-lighten-2" @change="switchTheme"></v-switch>
           </v-list-item>
         </v-list>
       </v-menu>
-      <v-icon size="large" class="flex-grow-1" id="icon-search" color="icons" :class="{ searchTab: isSearch }"
+      <v-icon size="large" class="flex-grow-1" id="icon-search" :aria-label="$t('contacts')" :title="$t('contacts')" color="icons" :class="{ searchTab: isSearch }"
         @click="toggleSearch">mdi-compass
       </v-icon>
       <div class="d-flex flex-grow-1" style="position: relative;">
-        <v-icon id="icon-chats" :class="{ chatsTab: isChat }" class="flex-grow-1" size="large" color="icons"
+        <v-icon id="icon-chats" :aria-label="$t('directChats')" :title="$t('directChats')" :class="{ chatsTab: isChat }" class="flex-grow-1" size="large" color="icons"
           @click="toggleChat">mdi-chat
         </v-icon>
         <p v-if="totalUnreadMessagesCount" class="px-1 bg-pink-lighten-3 rounded-lg"
           style="font-size: 10px; z-index: 1; user-select: none; position: absolute;"
-          :style="compactView ? { 'right': '30%' } : { 'right': '20%' }"><span>{{ totalUnreadMessagesCount }}</span></p>
+          :style="compactView ? { insetInlineEnd: '30%' } : { insetInlineEnd: '20%' }"><span>{{ totalUnreadMessagesCount }}</span></p>
       </div>
 
-      <v-icon size="large" class="flex-grow-1" id="icon-groups" :class="{ groupsTab: isGroup }" @click="toggleGroup"
+      <v-icon size="large" class="flex-grow-1" id="icon-groups" :aria-label="$t('groupChats')" :title="$t('groupChats')" :class="{ groupsTab: isGroup }" @click="toggleGroup"
         color="icons">mdi-account-group
       </v-icon>
 
@@ -42,6 +45,7 @@
 </template>
 
 <script setup>
+import LanguagePicker from "@/components/LanguagePicker.vue";
 import { useRouter } from "vue-router";
 import { ref } from "vue";
 
