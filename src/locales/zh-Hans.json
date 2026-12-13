@@ -1,4 +1,5 @@
 {
+  "retryMessage": "重发消息",
   "loadingChats": "正在加载聊天…",
   "couldNotLoadChats": "无法加载聊天。",
   "retry": "重试",

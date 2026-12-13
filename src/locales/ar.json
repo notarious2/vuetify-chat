@@ -1,4 +1,5 @@
 {
+  "retryMessage": "إعادة إرسال الرسالة",
   "loadingChats": "جارٍ تحميل المحادثات…",
   "couldNotLoadChats": "تعذّر تحميل محادثاتك.",
   "retry": "حاول مجددًا",

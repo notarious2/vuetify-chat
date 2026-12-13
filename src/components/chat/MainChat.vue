@@ -19,10 +19,13 @@
           <p dir="auto">{{ message.content }}</p>
           <span class="message-meta">
             {{ formatTimestamp(message.created_at) }}
-            <v-icon
-              v-if="message.failed" icon="mdi-alert-circle-outline" size="16"
-              role="img" aria-hidden="false" :aria-label="$t('notSent')" :title="$t('notSent')"
-            />
+            <button
+              v-if="message.failed" type="button" class="retry-message"
+              :disabled="inputLocked" :aria-label="$t('retryMessage')" :title="$t('retryMessage')"
+              @click="websocketStore.retryMessage(message)"
+            >
+              <v-icon icon="mdi-alert-circle-outline" size="16" aria-hidden="true" />
+            </button>
             <v-icon
               v-else :icon="message.is_sending ? 'mdi-check' : 'mdi-check-all'" size="16"
               :class="{ 'is-read': message.is_read }"
@@ -77,6 +80,7 @@ import { useUserStore } from "@/store/userStore";
 import { useChatStore } from "@/store/chatStore";
 import { useMessageStore } from "@/store/messageStore";
 import { useObserverStore } from "@/store/observerStore";
+import { useWebsocketStore } from "@/store/websocketStore";
 
 import MessagesLoading from "@/components/chat/MessagesLoading.vue";
 
@@ -85,10 +89,11 @@ const userStore = useUserStore();
 const chatStore = useChatStore();
 const messageStore = useMessageStore();
 const observerStore = useObserverStore();
+const websocketStore = useWebsocketStore();
 
 
 const { currentUser } = storeToRefs(userStore);
-const { currentChatGUID, isBottom } = storeToRefs(chatStore);
+const { currentChatGUID, isBottom, inputLocked } = storeToRefs(chatStore);
 const { currentChatMessages, moreMessagesToLoad, earliestUnreadMessageIndex, loadingMessages } = storeToRefs(messageStore);
 
 import {
@@ -174,6 +179,19 @@ onBeforeUnmount(() => {
 
 
 <style scoped>
+.retry-message {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  color: inherit;
+}
+
+.retry-message:focus-visible {
+  outline: 2px solid currentColor;
+  border-radius: 4px;
+}
+
 .message-area {
   position: relative;
   flex: 1;

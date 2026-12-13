@@ -1,4 +1,5 @@
 {
+  "retryMessage": "Reintentar envío",
   "loadingChats": "Cargando chats…",
   "couldNotLoadChats": "No se pudieron cargar tus chats.",
   "retry": "Reintentar",

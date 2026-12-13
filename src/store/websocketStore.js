@@ -80,7 +80,9 @@ export const useWebsocketStore = defineStore("websocket", {
           return;
         }
         this.socket = null;
-        useChatStore().releaseInputLock();
+        const chatStore = useChatStore();
+        messageStore.markMessageFailed(chatStore.pendingClientMessageId);
+        chatStore.releaseInputLock();
         if (!this.intentionalClose) {
           this.scheduleReconnect();
         }
@@ -204,6 +206,27 @@ export const useWebsocketStore = defineStore("websocket", {
       return clientMessageId;
     },
 
+    retryMessage(message) {
+      const chatStore = useChatStore();
+      const userGUID = useUserStore().currentUser.userGUID;
+      if (chatStore.inputLocked || !message.failed || chatStore.currentChatGUID !== message.chat_guid ||
+          userGUID !== message.user_guid) return;
+
+      const sent = this.sendEvent({
+        type: "new_message",
+        chat_guid: message.chat_guid,
+        content: message.content,
+        client_message_id: message.client_message_id,
+      });
+      if (!sent) {
+        useMessageStore().displaySystemMessage("error", "notConnected", 3000);
+        return;
+      }
+      message.failed = false;
+      message.is_sending = true;
+      chatStore.lockInputUntilConfirmed(message.client_message_id);
+    },
+
     handleErrorMessage(receivedMessage) {
       if (receivedMessage.status !== "error") {
         return;
@@ -295,25 +318,8 @@ export const useWebsocketStore = defineStore("websocket", {
         }
       }
 
-      if (!isCurrentChat) {
-        return;
-      }
-      // the confirmation of a message sent by this tab replaces its pending copy
-      const pendingMessage =
-        isMessageFromCurrentUser && receivedMessage.client_message_id
-          ? messageStore.currentChatMessages.find(
-              (message) =>
-                !message.message_guid &&
-                message.client_message_id === receivedMessage.client_message_id
-            )
-          : null;
-      if (pendingMessage) {
-        pendingMessage.is_sending = false;
-        pendingMessage.failed = false;
-        pendingMessage.message_guid = receivedMessage.message_guid;
-        pendingMessage.created_at = receivedMessage.created_at;
-      } else {
-        // a friend's message, or own message sent from another tab or device
+      const pendingWasConfirmed = isMessageFromCurrentUser && messageStore.confirmPendingMessage(receivedMessage);
+      if (isCurrentChat && !pendingWasConfirmed) {
         messageStore.currentChatMessages.unshift(receivedMessage);
       }
     },

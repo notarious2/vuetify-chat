@@ -1,4 +1,5 @@
 {
+  "retryMessage": "संदेश फिर से भेजें",
   "loadingChats": "चैट लोड हो रही हैं…",
   "couldNotLoadChats": "आपकी चैट लोड नहीं हो सकीं।",
   "retry": "फिर से कोशिश करें",

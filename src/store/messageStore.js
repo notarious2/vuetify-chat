@@ -10,6 +10,7 @@ export const useMessageStore = defineStore("messages", {
   state: () => {
     return {
       currentChatMessages: [],
+      pendingMessages: {},
       lastReadMessage: {},
       systemMessage: {},
       moreMessagesToLoad: false,
@@ -31,7 +32,13 @@ export const useMessageStore = defineStore("messages", {
           return false;
         }
         let messagesInfo = response.data;
-        this.currentChatMessages = messagesInfo.messages;
+        for (const message of messagesInfo.messages) {
+          if (message.user_guid === useUserStore().currentUser.userGUID && message.client_message_id) {
+            this.confirmPendingMessage(message);
+          }
+        }
+        const pending = Object.values(this.pendingMessages).filter(message => message.chat_guid === chatGUID);
+        this.currentChatMessages = [...pending.reverse(), ...messagesInfo.messages];
         this.moreMessagesToLoad = messagesInfo.has_more_messages;
 
         if (messagesInfo.last_read_message) {
@@ -89,10 +96,23 @@ export const useMessageStore = defineStore("messages", {
       }
     },
 
+    addPendingMessage(message) {
+      this.pendingMessages[message.client_message_id] = message;
+      if (useChatStore().currentChatGUID === message.chat_guid) {
+        this.currentChatMessages.unshift(message);
+      }
+    },
+
+    confirmPendingMessage(message) {
+      const pending = this.pendingMessages[message.client_message_id];
+      if (!pending || pending.chat_guid !== message.chat_guid) return false;
+      Object.assign(pending, message, { is_sending: false, failed: false });
+      delete this.pendingMessages[message.client_message_id];
+      return true;
+    },
+
     markMessageFailed(clientMessageId) {
-      const message = this.currentChatMessages.find(
-        (message) => !message.message_guid && message.client_message_id === clientMessageId
-      );
+      const message = this.pendingMessages[clientMessageId];
       if (message) {
         message.is_sending = false;
         message.failed = true;

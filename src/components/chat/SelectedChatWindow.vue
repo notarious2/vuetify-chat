@@ -121,7 +121,7 @@ const userStore = useUserStore();
 const { currentChatGUID, inputLocked, friendTyping, currentFriendFirstName, currentFriendGUID } = storeToRefs(chatStore);
 const { compactView } = storeToRefs(mainStore);
 const { currentUser, currentTheme } = storeToRefs(userStore);
-const { currentChatMessages, loadingMessages } = storeToRefs(messageStore);
+const { loadingMessages } = storeToRefs(messageStore);
 
 
 // Chat box setup, Messages and Chat Functions
@@ -222,7 +222,7 @@ const sendMessage = async () => {
   // close emoji if open
   showEmoji.value = false;
   // append message without confirmation from websocket; the confirmation is matched by client_message_id
-  currentChatMessages.value.unshift({
+  messageStore.addPendingMessage({
     client_message_id: clientMessageId,
     user_guid: currentUser.value.userGUID,
     chat_guid: currentChatGUID.value,
