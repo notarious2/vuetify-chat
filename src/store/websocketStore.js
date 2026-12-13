@@ -102,12 +102,8 @@ export const useWebsocketStore = defineStore("websocket", {
         // the websocket authenticates with the access token cookie, which expires: renew it first
         try {
           await refreshSession();
-        } catch (error) {
-          if (error.response && error.response.status < 500) {
-            // the session is over: the axios interceptor logs the user out
-            return;
-          }
-          // network error or server error: try to connect anyway, the next failure schedules another attempt
+        } catch {
+          // Transient failures can still leave a valid access token. A terminal refresh failure clears the store.
         }
         if (useUserStore().isLoggedIn && !this.intentionalClose) {
           this.connectWebsocket();

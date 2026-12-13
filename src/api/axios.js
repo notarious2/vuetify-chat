@@ -43,27 +43,28 @@ axiosInstance.interceptors.response.use(
       throw error;
     }
 
-    // the refresh itself failed: the session has ended (expired, logged out elsewhere, or revoked)
+    const details = error.response.data?.detail;
+    const missingCookie = name => status === 422 && Array.isArray(details) && details.some(
+      detail => detail.loc?.[0] === "cookie" && detail.loc?.[1] === name
+    );
+
     if (originalRequest.url === "/refresh/") {
-      await endSession();
+      if (status === 401 || missingCookie("refresh_token")) {
+        await endSession();
+      }
       throw error;
     }
 
-    if (status === 401 && !AUTH_URLS.includes(originalRequest.url)) {
+    const isProtectedRequest = !AUTH_URLS.includes(originalRequest.url);
+    if (isProtectedRequest && (status === 401 || missingCookie("access_token"))) {
+      if (!useUserStore(pinia).isLoggedIn) throw error;
       if (originalRequest._retriedAfterRefresh) {
-        // still unauthorized with a fresh token
         await endSession();
         throw error;
       }
       originalRequest._retriedAfterRefresh = true;
       await refreshSession();
-      // retried through this instance, so its interceptors apply to the retry as well
       return axiosInstance.request(originalRequest);
-    }
-
-    // no access token cookie at all: logged out
-    if (status === 422 && error.response.data?.detail?.[0]?.loc?.[1] === "access_token") {
-      await endSession();
     }
     throw error;
   }
