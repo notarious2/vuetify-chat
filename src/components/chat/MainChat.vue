@@ -42,7 +42,8 @@
         </partner-bubble>
       </div>
 
-      <v-btn v-if="moreMessagesToLoad" class="load-more" variant="tonal" size="small" rounded="pill" @click="loadMoreMessages">
+      <v-btn v-if="moreMessagesToLoad" class="load-more" variant="tonal" size="small" rounded="pill"
+        :loading="loadingOlder" :disabled="loadingOlder" @click="loadMoreMessages">
         {{ $t('loadMore') }}
       </v-btn>
     </div>
@@ -69,7 +70,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 
 import PartnerBubble from "@/components/chat/PartnerBubble.vue";
 import SpeakerBubble from "@/components/chat/SpeakerBubble.vue";
@@ -122,31 +123,41 @@ const showDateBreak = (index) => {
 };
 
 
-// Function for Loading older messages
-const loadMoreMessages = async () => {
-  try {
-    const chatGUID = currentChatGUID.value;
-    const lastMessageGUID =
-      currentChatMessages.value[currentChatMessages.value.length - 1]["message_guid"];
+const loadingChatGUIDs = reactive(new Set());
+const loadingOlder = computed(() => loadingChatGUIDs.has(currentChatGUID.value));
 
-    const getHistoricalMessagesResponse =
-      await messageStore.getHistoricalMessages(
-        chatGUID,
-        lastMessageGUID
-      );
-    // another chat was selected meanwhile: these messages belong to the previous chat
-    if (currentChatGUID.value !== chatGUID) {
-      return;
+const loadMoreMessages = async () => {
+  const chatGUID = currentChatGUID.value;
+  const cursor = currentChatMessages.value.at(-1)?.message_guid;
+  if (!cursor || loadingChatGUIDs.has(chatGUID)) return;
+
+  loadingChatGUIDs.add(chatGUID);
+  try {
+    const response = await messageStore.getHistoricalMessages(chatGUID, cursor);
+    if (currentChatGUID.value !== chatGUID) return;
+
+    const history = chatWindow.value;
+    const anchor = history?.querySelector(".message-row:last-of-type");
+    const anchorTop = anchor?.getBoundingClientRect().top;
+    const seen = new Set(currentChatMessages.value.map(message => message.message_guid));
+    for (const message of response.messages) {
+      if (seen.has(message.message_guid)) continue;
+      currentChatMessages.value.push(message);
+      seen.add(message.message_guid);
     }
-    // append existing allMessages
-    const oldMessages = getHistoricalMessagesResponse.messages;
-    oldMessages.forEach((oldMessage) => {
-      currentChatMessages.value.push(oldMessage);
-    });
-    moreMessagesToLoad.value = getHistoricalMessagesResponse.has_more_messages;
-  } catch (error) {
-    console.error("Error fetching chat history:", error);
-    throw error;
+    moreMessagesToLoad.value = response.has_more_messages;
+    messageStore.setIndexOfEarliestUnreadMessage();
+
+    await nextTick();
+    if (currentChatGUID.value === chatGUID && anchor?.isConnected) {
+      history.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+    }
+  } catch {
+    if (currentChatGUID.value === chatGUID) {
+      messageStore.displaySystemMessage("error", "couldNotLoad", 3000);
+    }
+  } finally {
+    loadingChatGUIDs.delete(chatGUID);
   }
 };
 

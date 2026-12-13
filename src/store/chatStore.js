@@ -219,11 +219,6 @@ export const useChatStore = defineStore("chat", {
       // remove loading messages flag
       messageStore.loadingMessages = false;
 
-      // recalculate new messages count for chat based on newly loaded messages
-      directChat.new_messages_count =
-        messageStore.calculateNewMessagesCountForChat();
-
-
       // traverse through each message to find earliest unread message
       messageStore.setIndexOfEarliestUnreadMessage();
 

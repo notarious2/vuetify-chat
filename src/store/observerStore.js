@@ -68,8 +68,6 @@ export const useObserverStore = defineStore("observer", {
 
     onElementObserved(entries) {
       const messageStore = useMessageStore();
-      const chatStore = useChatStore();
-
       // a hidden (background) tab must not mark messages as read; they stay pending until it is visible
       if (document.hidden) {
         return;
@@ -89,24 +87,7 @@ export const useObserverStore = defineStore("observer", {
         if (messageStore.markMessageAsRead(message)) {
           this.unobserveElement(entry.target);
 
-          // find chat and recalculate new messages count
-          const foundChatIndex = chatStore.directChats.findIndex(
-            (chat) => chat.chat_guid === message.chat_guid
-          );
-
-          if (foundChatIndex !== -1) {
-            // re-calculate new messages count for observed chat
-            chatStore.directChats[foundChatIndex].new_messages_count = messageStore.calculateNewMessagesCountForChat();
-            // re-calculate total unread messages count
-            chatStore.calculateTotalUnreadMessagesCount();
-          }
-
-        // update 'unread messages' tab with some delay
-        setTimeout(() => {
           messageStore.setIndexOfEarliestUnreadMessage();
-        }, 2000);
-
-
         }
       }
     },

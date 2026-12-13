@@ -245,22 +245,6 @@ export const useMessageStore = defineStore("messages", {
       this.setIndexOfEarliestUnreadMessage();
     },
 
-    calculateNewMessagesCountForChat() {
-      // Use reduce to count unread messages for the specified user
-      // ignore read status of own messages
-      const userStore = useUserStore();
-
-      return this.currentChatMessages.reduce((count, message) => {
-        if (
-          message.user_guid !== userStore.currentUser.userGUID &&
-          !message.is_read
-        ) {
-          return count + 1;
-        } else {
-          return count;
-        }
-      }, 0);
-    },
   },
   getters: {
     getEarliestUnreadMessageIndex: (state) => state.earliestUnreadMessageIndex,
