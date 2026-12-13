@@ -10,7 +10,7 @@ import { language, translate } from '@/locales'
 
 const route = useRoute()
 const { current } = useLocale()
-const pageTitles = { Home: 'homeTitle', Login: 'loginHeading', Register: 'registerHeading', GoogleCallback: 'authenticating' }
+const pageTitles = { Home: 'homeTitle', Login: 'loginHeading', Register: 'registerHeading', GoogleCallback: 'authenticating', NotFound: 'pageNotFound' }
 
 watchEffect(() => {
   current.value = language.value

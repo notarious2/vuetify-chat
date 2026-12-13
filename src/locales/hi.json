@@ -1,4 +1,7 @@
 {
+  "pageNotFound": "पेज नहीं मिला",
+  "pageNotFoundDescription": "इस पते पर Ponder Pal का कोई पेज नहीं है।",
+  "goHome": "होम पर जाएँ",
   "language": "भाषा",
   "account": "खाता",
   "login": "लॉग इन करें",

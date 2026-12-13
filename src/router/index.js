@@ -82,7 +82,18 @@ const routes = [
     path: "/callback/",
     name: "GoogleCallback",
     component: () => import("@/views/GoogleCallback.vue"),
-  }
+  },
+  {
+    path: "/:pathMatch(.*)*",
+    component: () => import("@/layouts/default/Default.vue"),
+    children: [
+      {
+        path: "",
+        name: "NotFound",
+        component: () => import("@/views/NotFound.vue"),
+      },
+    ],
+  },
 ];
 
 const router = createRouter({

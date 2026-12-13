@@ -1,4 +1,7 @@
 {
+  "pageNotFound": "الصفحة غير موجودة",
+  "pageNotFoundDescription": "لا توجد صفحة في Ponder Pal بهذا العنوان.",
+  "goHome": "العودة إلى الصفحة الرئيسية",
   "language": "اللغة",
   "account": "الحساب",
   "login": "تسجيل الدخول",

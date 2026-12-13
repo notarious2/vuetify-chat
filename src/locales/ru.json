@@ -1,4 +1,7 @@
 {
+  "pageNotFound": "Страница не найдена",
+  "pageNotFoundDescription": "По этому адресу нет страницы Ponder Pal.",
+  "goHome": "На главную",
   "language": "Язык",
   "account": "Аккаунт",
   "login": "Войти",

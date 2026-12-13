@@ -1,4 +1,7 @@
 {
+  "pageNotFound": "找不到页面",
+  "pageNotFoundDescription": "此地址没有对应的 Ponder Pal 页面。",
+  "goHome": "返回首页",
   "language": "语言",
   "account": "账户",
   "login": "登录",

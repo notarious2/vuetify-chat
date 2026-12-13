@@ -1,4 +1,7 @@
 {
+  "pageNotFound": "Page not found",
+  "pageNotFoundDescription": "This address does not lead to a Ponder Pal page.",
+  "goHome": "Go home",
   "language": "Language",
   "account": "Account",
   "login": "Log in",
