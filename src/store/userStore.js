@@ -69,15 +69,7 @@ export const useUserStore = defineStore("user", {
 
     async register(userData) {
       try {
-        const formData = new FormData();
-        formData.append("username", userData.username);
-        formData.append("password", userData.password);
-        formData.append("email", userData.email);
-        formData.append("first_name", userData.first_name);
-        formData.append("last_name", userData.last_name);
-        formData.append("uploaded_image", userData.uploaded_image);
-
-        const response = await axios.post("/register/", userData, {
+        await axios.post("/register/", userData, {
           headers: {
             "Content-Type": "multipart/form-data",
           },
