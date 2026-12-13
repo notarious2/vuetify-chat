@@ -1,4 +1,7 @@
 {
+  "loadingChats": "Загрузка чатов…",
+  "couldNotLoadChats": "Не удалось загрузить чаты.",
+  "retry": "Повторить",
   "pageNotFound": "Страница не найдена",
   "pageNotFoundDescription": "По этому адресу нет страницы Ponder Pal.",
   "goHome": "На главную",

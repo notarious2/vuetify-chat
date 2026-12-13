@@ -1,4 +1,7 @@
 {
+  "loadingChats": "正在加载聊天…",
+  "couldNotLoadChats": "无法加载聊天。",
+  "retry": "重试",
   "pageNotFound": "找不到页面",
   "pageNotFoundDescription": "此地址没有对应的 Ponder Pal 页面。",
   "goHome": "返回首页",

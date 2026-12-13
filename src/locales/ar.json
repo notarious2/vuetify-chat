@@ -1,4 +1,7 @@
 {
+  "loadingChats": "جارٍ تحميل المحادثات…",
+  "couldNotLoadChats": "تعذّر تحميل محادثاتك.",
+  "retry": "حاول مجددًا",
   "pageNotFound": "الصفحة غير موجودة",
   "pageNotFoundDescription": "لا توجد صفحة في Ponder Pal بهذا العنوان.",
   "goHome": "العودة إلى الصفحة الرئيسية",

@@ -9,7 +9,14 @@
 
         <div class="sidebar-content">
           <ContactsList v-if="isSearch" />
-          <ChatsList v-else-if="isChat" />
+          <template v-else-if="isChat">
+            <v-progress-linear v-if="loadingChats" indeterminate :aria-label="$t('loadingChats')" />
+            <div v-else-if="chatListFailed" class="chat-list-error" role="alert">
+              <p>{{ $t('couldNotLoadChats') }}</p>
+              <v-btn variant="tonal" size="small" @click="loadChats">{{ $t('retry') }}</v-btn>
+            </div>
+            <ChatsList v-else />
+          </template>
           <template v-else-if="isGroup">
             <GroupsList />
             <ChatEmptyState v-if="compactView" mode="groups" />
@@ -41,6 +48,7 @@
 import {
   onMounted,
   onUnmounted,
+  ref,
   computed,
   watchEffect,
 } from "vue";
@@ -123,18 +131,28 @@ function handleWindowChange() {
 
 handleWindowChange();
 
-onMounted(async () => {
-  window.addEventListener("resize", handleWindowChange);
+const loadingChats = ref(true);
+const chatListFailed = ref(false);
 
-  await chatStore.getDirectChats(currentUser.value.userGUID);
-  // connect to websocket only if connection does not exist
-  if (!websocketStore.socketExists) {
-    // "connected" is shown once the socket is actually open
-    await websocketStore.connectWebsocket();
+async function loadChats() {
+  loadingChats.value = true;
+  chatListFailed.value = false;
+  try {
+    await chatStore.getDirectChats(currentUser.value.userGUID);
+  } catch {
+    chatListFailed.value = true;
+  } finally {
+    loadingChats.value = false;
   }
+}
 
+onMounted(() => {
+  window.addEventListener("resize", handleWindowChange);
   userStore.setEmptyFriendStatuses();
-
+  loadChats();
+  if (!websocketStore.socketExists) {
+    websocketStore.connectWebsocket();
+  }
 });
 
 watchEffect(() => {
@@ -221,6 +239,13 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 0;
   background: var(--chat-tint);
+}
+
+.chat-list-error {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px;
 }
 
 .chat-alert {

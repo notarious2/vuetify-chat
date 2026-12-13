@@ -1,4 +1,7 @@
 {
+  "loadingChats": "Cargando chats…",
+  "couldNotLoadChats": "No se pudieron cargar tus chats.",
+  "retry": "Reintentar",
   "pageNotFound": "Página no encontrada",
   "pageNotFoundDescription": "Esta dirección no corresponde a una página de Ponder Pal.",
   "goHome": "Ir al inicio",
