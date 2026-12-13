@@ -121,13 +121,18 @@ export const useWebsocketStore = defineStore("websocket", {
       try {
         await chatStore.getDirectChats(userStore.currentUser.userGUID);
         const chatGUID = chatStore.currentChatGUID;
-        if (chatGUID && chatGUID !== "unassigned") {
-          if (await messageStore.getLastMessages(chatGUID)) {
-            messageStore.setIndexOfEarliestUnreadMessage();
-          }
+        if (!chatGUID || chatGUID === "unassigned") return;
+        if (!chatStore.directChatContainsChat(chatGUID)) {
+          chatStore.disselectChat(chatGUID);
+          messageStore.clearCurrentChatMessages();
+          return;
+        }
+        if (await messageStore.getLastMessages(chatGUID, { preserveHistory: true })) {
+          messageStore.setIndexOfEarliestUnreadMessage();
         }
       } catch (error) {
         console.error("Could not resynchronize after reconnecting", error);
+        messageStore.displaySystemMessage("error", "couldNotLoadChats", 3000);
       }
     },
 

@@ -23,7 +23,7 @@ export const useMessageStore = defineStore("messages", {
      * Loads the last messages of a chat. Returns false (and changes nothing) if another chat
      * was selected while the request was in flight.
      */
-    async getLastMessages(chatGUID) {
+    async getLastMessages(chatGUID, { preserveHistory = false } = {}) {
       try {
         const response = await axios.get(`/chat/${chatGUID}/messages/`, {
           withCredentials: true,
@@ -31,20 +31,33 @@ export const useMessageStore = defineStore("messages", {
         if (useChatStore().currentChatGUID !== chatGUID) {
           return false;
         }
-        let messagesInfo = response.data;
+        const messagesInfo = response.data;
+        const activeUser = useUserStore().currentUser.userGUID;
+        const visible = new Map(
+          this.currentChatMessages.filter(message => message.chat_guid === chatGUID && message.message_guid).map(message => [message.message_guid, message])
+        );
+        const earliestLoaded = [...visible.values()].at(-1);
+        const hadMoreToLoad = this.moreMessagesToLoad;
         for (const message of messagesInfo.messages) {
-          if (message.user_guid === useUserStore().currentUser.userGUID && message.client_message_id) {
+          if (message.user_guid === activeUser && message.client_message_id) {
             this.confirmPendingMessage(message);
           }
+          message.is_read = message.is_read || visible.get(message.message_guid)?.is_read === true;
+          visible.delete(message.message_guid);
         }
-        const pending = Object.values(this.pendingMessages).filter(message => message.chat_guid === chatGUID);
-        this.currentChatMessages = [...pending.reverse(), ...messagesInfo.messages];
-        this.moreMessagesToLoad = messagesInfo.has_more_messages;
 
-        if (messagesInfo.last_read_message) {
-          this.setLastReadMessage(messagesInfo.last_read_message);
-        } else {
-          this.clearLastReadMessage();
+        const pending = Object.values(this.pendingMessages).filter(message => message.chat_guid === chatGUID);
+        const earliestFetched = messagesInfo.messages.at(-1);
+        const contextLost = earliestLoaded && visible.has(earliestLoaded.message_guid);
+        const keptOlderPage = preserveHistory && contextLost && earliestFetched &&
+          Date.parse(earliestLoaded.created_at) < Date.parse(earliestFetched.created_at);
+        this.currentChatMessages = [...pending.reverse(), ...visible.values(), ...messagesInfo.messages]
+          .sort((first, second) => Date.parse(second.created_at) - Date.parse(first.created_at));
+        this.moreMessagesToLoad = keptOlderPage ? hadMoreToLoad : messagesInfo.has_more_messages;
+
+        const readPointer = messagesInfo.last_read_message;
+        if (readPointer && (!this.lastReadMessage.created_at || Date.parse(readPointer.created_at) > this.lastReadMessage.created_at)) {
+          this.setLastReadMessage(readPointer);
         }
         return true;
       } catch (error) {
