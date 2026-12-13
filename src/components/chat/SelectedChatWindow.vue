@@ -211,11 +211,13 @@ const sendMessage = async () => {
   }
   // make input not editable before the server confirms the message
   inputLocked.value = true;
-  const clientMessageId = await websocketStore.sendMessage(content);
-  if (!clientMessageId) {
-    inputLocked.value = false;
-    return;
+  let clientMessageId;
+  try {
+    clientMessageId = await websocketStore.sendMessage(content);
+  } finally {
+    if (!clientMessageId) inputLocked.value = false;
   }
+  if (!clientMessageId) return;
   chatStore.lockInputUntilConfirmed(clientMessageId);
   // close emoji if open
   showEmoji.value = false;

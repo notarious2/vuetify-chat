@@ -279,6 +279,7 @@ export const useChatStore = defineStore("chat", {
       try {
         const response = await axios.post("/chat/direct/", {
           recipient_user_guid: friendGUID,
+          reuse_existing: true,
         });
         return response.data;
       } catch (error) {

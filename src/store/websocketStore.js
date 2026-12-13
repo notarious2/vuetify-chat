@@ -151,44 +151,59 @@ export const useWebsocketStore = defineStore("websocket", {
       const userStore = useUserStore();
       const messageStore = useMessageStore();
 
-      if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      const socket = this.socket;
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
         messageStore.displaySystemMessage("error", "notConnected", 3000);
         return null;
       }
 
-      // Must first create a chat for unassigned chat
-      if (chatStore.currentChatGUID === "unassigned") {
-        // find friend guid -> cannot assume that it is the first element in array!
-        const friendGUID = chatStore.currentFriendGUID;
+      let chatGUID = chatStore.currentChatGUID;
+      const friendGUID = chatStore.currentFriendGUID;
+      const userGUID = userStore.currentUser.userGUID;
+      if (chatGUID === "unassigned") {
         const newChat = await chatStore.createDirectChat(friendGUID);
+        if (userStore.currentUser.userGUID !== userGUID || chatStore.currentFriendGUID !== friendGUID) {
+          return null;
+        }
         if (!newChat) {
           messageStore.displaySystemMessage("error", "couldNotStart", 3000);
           return null;
         }
-        // find unassigned chat from directChats and update unassigned chat based on new chat data
-        const unassignedChat = chatStore.directChats.find(
-          (chat) => chat.chat_guid === "unassigned"
-        );
-        if (unassignedChat) {
-          unassignedChat.chat_guid = newChat.guid;
-          unassignedChat.created_at = newChat.created_at;
-          unassignedChat.updated_at = newChat.updated_at;
-          chatStore.currentChatGUID = newChat.guid;
-        } else {
-          console.log("No unassigned Chat found");
+        if (chatStore.currentChatGUID !== "unassigned" && chatStore.currentChatGUID !== newChat.guid) {
+          return null;
         }
+        const temporaryChat = chatStore.directChats.find(
+          (chat) => chat.chat_guid === "unassigned" && chat.friend.guid === friendGUID
+        );
+        if (temporaryChat && !chatStore.directChatContainsChat(newChat.guid)) {
+          temporaryChat.chat_guid = newChat.guid;
+          temporaryChat.created_at = newChat.created_at;
+          temporaryChat.updated_at = newChat.updated_at;
+        } else {
+          chatStore.removeUnassignedChat();
+        }
+        chatGUID = newChat.guid;
+        chatStore.setChatAsActive(chatGUID);
+      }
+
+      if (this.socket !== socket || socket.readyState !== WebSocket.OPEN) {
+        messageStore.displaySystemMessage("error", "notConnected", 3000);
+        return null;
       }
 
       const clientMessageId = createClientMessageId();
-      this.socket.send(
-        JSON.stringify({
+      try {
+        socket.send(JSON.stringify({
           type: "new_message",
-          user_guid: userStore.currentUser.userGUID,
-          chat_guid: chatStore.currentChatGUID,
+          user_guid: userGUID,
+          chat_guid: chatGUID,
           content: message,
           client_message_id: clientMessageId,
-        })
-      );
+        }));
+      } catch {
+        messageStore.displaySystemMessage("error", "notConnected", 3000);
+        return null;
+      }
       return clientMessageId;
     },
 
