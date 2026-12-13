@@ -251,9 +251,12 @@ export const useChatStore = defineStore("chat", {
       if (this.directChatContainsChat(newChat.chat_guid)) {
         return
       }
-      this.directChats.push(newChat)
-      // new chat is added with a single message
-      this.totalUnreadMessagesCount++
+      // the newest chat goes on top; it carries its own unread count
+      // (1 for the recipient of the first message, 0 for the sender's other tabs)
+      newChat.new_messages_count = newChat.new_messages_count || 0
+      newChat.friend.imageError = false
+      this.directChats.unshift(newChat)
+      this.calculateTotalUnreadMessagesCount()
     },
 
     directChatContainsChat(chatGUID) {
