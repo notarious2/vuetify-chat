@@ -15,12 +15,7 @@ const groupsSelectedGA = async () => {
   });
 }
 
-const changeTitle = async (newTitle) => {
-  window.document.title = newTitle;
-};
-
 onMounted( async () => {
-    await changeTitle("Ponder Pal: Group Chat");
     await groupsSelectedGA();
 })
 

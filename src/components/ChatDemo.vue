@@ -3,29 +3,30 @@
     <header>
       <span class="avatar" aria-hidden="true">🌱</span>
       <div>
-        <h2>Sprout · Demo bot</h2>
-        <span class="status" role="status">{{ typing ? 'Typing…' : 'Online' }}</span>
+        <h2>{{ $t('demoBot') }}</h2>
+        <span class="status" role="status">{{ $t(typing ? 'typing' : 'online') }}</span>
       </div>
-      <button type="button" aria-label="Close demo" @click="$emit('close')">
+      <button type="button" :aria-label="$t('closeDemo')" @click="$emit('close')">
         <v-icon icon="mdi-close" />
       </button>
     </header>
-    <p class="notice">Chat demo · Messages stay on this device.</p>
-    <div ref="thread" class="thread" role="log" aria-label="Demo messages">
+    <p class="notice">{{ $t('demoNotice') }}</p>
+    <div ref="thread" class="thread" role="log" :aria-label="$t('demoMessages')">
       <p v-for="(message, index) in messages" :key="index" :class="{ mine: message.mine }">
-        {{ message.text }}
+        <span dir="auto">{{ message.mine ? message.text : $t(message.key) }}</span>
         <v-icon
           v-if="message.mine"
+          class="receipt"
           :icon="typing && index === messages.length - 1 ? 'mdi-check' : 'mdi-check-all'"
           size="17"
-          role="img"
-          :aria-label="typing && index === messages.length - 1 ? 'Sent' : 'Read'"
+          role="img" aria-hidden="false"
+          :aria-label="$t(typing && index === messages.length - 1 ? 'sent' : 'read')"
         />
       </p>
     </div>
     <form @submit.prevent="send">
-      <input v-model="draft" aria-label="Demo message" placeholder="Type a message…" maxlength="500" autocomplete="off">
-      <button type="submit" :disabled="!draft.trim() || typing" aria-label="Send message">
+      <input :dir="draft ? 'auto' : undefined" v-model="draft" :aria-label="$t('message')" :placeholder="$t('typeMessage')" maxlength="500" autocomplete="off">
+      <button type="submit" :disabled="!draft.trim() || typing" :aria-label="$t('sendMessage')">
         <v-icon icon="mdi-send" size="20" />
       </button>
     </form>
@@ -37,12 +38,8 @@ import { nextTick, onUnmounted, ref } from 'vue'
 
 defineEmits(['close'])
 
-const greeting = { text: 'Hey! 👋 I’m heading to the lake. Want to come along?' }
-const replies = [
-  'I have snacks for two, just in case. 🍓',
-  'The water is so clear today! I can see little fish. 🐟',
-  'Wish you could see this view! ☀️',
-]
+const greeting = { key: 'demoGreeting' }
+const replies = ['demoSnacks', 'demoFish', 'demoView']
 const messages = ref([greeting])
 const draft = ref('')
 const typing = ref(false)
@@ -66,7 +63,7 @@ function send() {
   typing.value = true
   timer = setTimeout(() => {
     typing.value = false
-    append({ text: replies[turn % replies.length] })
+    append({ key: replies[turn % replies.length] })
   }, 1200)
 }
 
@@ -116,7 +113,7 @@ h2 {
 }
 
 header button {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .notice {
@@ -142,19 +139,25 @@ header button {
   max-width: 85%;
   margin-top: 10px;
   padding: 10px 14px;
-  border-radius: 18px 18px 18px 4px;
+  border-radius: 18px;
+  border-end-start-radius: 4px;
   background: white;
   overflow-wrap: anywhere;
 }
 
 .thread .mine {
-  margin-left: auto;
-  border-radius: 18px 18px 4px;
+  margin-inline-start: auto;
+  border-end-start-radius: 18px;
+  border-end-end-radius: 4px;
 }
 
 .thread .mine, form button {
   color: white;
   background: #175fea;
+}
+
+.receipt {
+  margin-inline-start: 4px;
 }
 
 form button:disabled {

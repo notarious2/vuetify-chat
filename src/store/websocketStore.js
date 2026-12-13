@@ -25,7 +25,7 @@ export const useWebsocketStore = defineStore("websocket", {
             this.reconnectAttempted = false;
             messageStore.displaySystemMessage(
               "success",
-              "Websocket connection re-established",
+              "reconnected",
               2000
             );
           }
@@ -47,7 +47,7 @@ export const useWebsocketStore = defineStore("websocket", {
           if (!this.reconnectAttempted && event.reason !== "User logout") {
             messageStore.displaySystemMessage(
               "error",
-              "Websocket disconnected"
+              "disconnected"
             );
 
             // Attempt to reconnect only once
@@ -55,7 +55,7 @@ export const useWebsocketStore = defineStore("websocket", {
             setTimeout(() => {
               messageStore.displaySystemMessage(
                 "success",
-                "Reconnecting to websocket"
+                "reconnecting"
               );
               this.connectWebsocket(); // Reconnect
               this.reconnectAttempted = true;
@@ -291,8 +291,9 @@ export const useWebsocketStore = defineStore("websocket", {
         // display Chat was deleted message
         messageStore.displaySystemMessage(
           "info",
-          `Chat has been deleted by ${receivedMessage.user_name}`,
-          3000
+          "chatDeleted",
+          3000,
+          { name: receivedMessage.user_name }
         );
         await chatStore.disselectChat(receivedMessage.chat_guid);
       }

@@ -56,14 +56,15 @@ export const useMessageStore = defineStore("messages", {
      * Displays a system message in the store with an optional timeout to automatically clear it.
      *
      * @param {string} type - The type of the system message (e.g., 'error', 'success', 'info').
-     * @param {string} message - The content of the system message to be displayed.
+     * @param {string} key - The translation key for the system message.
      * @param {number} [timeout] - Optional. The time, in milliseconds, after which the system message will be automatically cleared.
      */
-    displaySystemMessage(type, message, timeout) {
+    displaySystemMessage(type, key, timeout, params) {
       // Set the systemMessage property in the store to the provided type and message.
       this.systemMessage = {
         type: type,
-        content: message,
+        key,
+        params,
       };
 
       // If a timeout is provided, schedule a callback to clear the system message after the specified time.

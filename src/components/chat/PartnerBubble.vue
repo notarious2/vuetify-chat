@@ -50,4 +50,9 @@ onBeforeUnmount(() => {
   /* Position from the bottom edge of the bubble */
   transform: rotate(10deg);
 }
+.bubble-bottom-left:dir(rtl)::before {
+  left: auto;
+  right: 10px;
+  transform: scaleX(-1) rotate(10deg);
+}
 </style>

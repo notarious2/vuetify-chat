@@ -5,14 +5,15 @@
     <div style="position: relative;">
       <!-- combine v-if and v-show to not load component in mobile view -->
       <EmojiPicker v-if="!compactView" v-show="showEmoji" style="position: absolute; bottom: 80%;"
-        @select="onSelectEmoji" />
+        :key="language" :static-texts="{ placeholder: $t('searchEmoji'), skinTone: $t('skinTone') }"
+        :group-names="emojiGroups" @select="onSelectEmoji" />
     </div>
 
     <v-dialog width="500" v-model="showAttachmentPreview" :close-on-content-click="false">
       <v-card class="rounded-lg">
-        <v-icon icon="mdi-close" class="ml-auto mr-2 mt-2 mb-n3" color="black" @click="closePreview" />
+        <v-icon icon="mdi-close" class="ms-auto me-2 mt-2 mb-n3" color="black" @click="closePreview" />
         <v-card-title>
-          Attachment Preview
+          {{ $t('attachmentPreview') }}
         </v-card-title>
 
         <v-img v-if="isPreviewImage" :src="previewImageUrl" height="500" />
@@ -23,52 +24,65 @@
           {{ previewFileName }}
         </v-card-text>
         <v-card-text>
-          {{ previewFileSize }} Mb
+          {{ $t('megabytes', { size: previewFileSize }) }}
         </v-card-text>
-        <v-btn color="primary" class="my-5 mx-2">Send</v-btn>
+        <v-btn color="primary" class="my-5 mx-2">{{ $t('send') }}</v-btn>
       </v-card>
 
     </v-dialog>
     <!-- SEND BUTTON COMPONENT START -->
     <v-card class="rounded-0 rounded-be-lg">
       <v-row align="center" justify="center" no-gutters>
-        <p class="ml-2 mr-n2">
-          <v-file-input class="file-input text-icons font-weight-bold" @update:model-value="handleFileUpload" />
+        <p class="ms-2 me-n2">
+          <v-file-input class="file-input text-icons font-weight-bold" :aria-label="$t('attachFile')" @update:model-value="handleFileUpload" />
         </p>
 
-        <v-icon v-if="!compactView" class="ml-2 mr-2" size="x-large" color="icons" :class="{ activeEmoji: showEmoji }"
-          @click="toggleEmoji">mdi-emoticon-happy-outline</v-icon>
+        <v-icon v-if="!compactView" class="ms-2 me-2" size="x-large" color="icons" :class="{ activeEmoji: showEmoji }"
+          :aria-label="$t('emoji')" :title="$t('emoji')" @click="toggleEmoji">mdi-emoticon-happy-outline</v-icon>
         <!-- @keydown.enter.exact.prevent -> Prevents next line on clicking ENTER -->
         <!-- We should be able to add a new line by pressing SHIFT+ENTER -->
         <!-- @keydown.enter -->
-        <v-textarea ref="textInput" @keydown.enter.prevent="sendMessage" hide-details label="Type your text" rows="1"
+        <v-textarea ref="textInput" @keydown.enter.exact="onEnter" hide-details :label="$t('typeMessage')" dir="auto" rows="1"
           v-model="messageToSend" auto-grow variant="solo" @input="websocketStore.handleUserTyping"
           :readonly="inputLocked || loadingMessages"></v-textarea>
 
-        <v-btn @click="sendMessage" icon="mdi-send" variant="plain"
-          :color="messageToSend === '' ? 'blue-grey-lighten-2' : 'send'" size="x-large" class="ml-0"
+        <v-btn @click="sendMessage" :aria-label="$t('sendMessage')" icon="mdi-send" variant="plain"
+          :color="messageToSend === '' ? 'blue-grey-lighten-2' : 'send'" size="x-large" class="ms-0"
           style="font-size: 30px; transform: rotate(-5deg);">
         </v-btn>
       </v-row>
 
-      <v-row v-show="friendTyping" class="mb-1 mt-0 ml-5 text-teal-darken-3">
-        <strong>{{ currentFriendFirstName }}</strong>&nbsp;is typing
+      <v-row v-show="friendTyping" class="mb-1 mt-0 ms-5 text-teal-darken-3">
+        <strong>{{ $t('friendTyping', { name: '\u2068' + currentFriendFirstName + '\u2069' }) }}</strong>
         <ThreeDots class="ml-n3" />
       </v-row>
-      <v-row v-show="!friendTyping" class="mb-1 mt-0 ml-5" style="user-select: none;">&nbsp;</v-row>
+      <v-row v-show="!friendTyping" class="mb-1 mt-0 ms-5" style="user-select: none;">&nbsp;</v-row>
     </v-card>
     <!-- SEND BUTTON COMPONENT END -->
   </div>
 </template>
 
 <script setup>
-import { ref, nextTick, defineAsyncComponent } from "vue";
+import { computed, ref, nextTick, defineAsyncComponent } from "vue";
 import { storeToRefs } from "pinia";
+import { language, translate } from "@/locales";
 
 
 
 import EmojiPicker from 'vue3-emoji-picker'
 import 'vue3-emoji-picker/css'
+
+const emojiGroups = computed(() => ({
+  recent: translate('emojiRecent'),
+  smileys_people: translate('emojiPeople'),
+  animals_nature: translate('emojiNature'),
+  food_drink: translate('emojiFood'),
+  activities: translate('emojiActivities'),
+  travel_places: translate('emojiPlaces'),
+  objects: translate('emojiObjects'),
+  symbols: translate('emojiSymbols'),
+  flags: translate('emojiFlags'),
+}));
 
 const ThreeDots = defineAsyncComponent(() => import("@/components/chat/ThreeDots.vue"))
 
@@ -167,6 +181,12 @@ const onSelectEmoji = (emoji) => {
     textInput.value.focus();
   })
 }
+function onEnter(event) {
+  if (event.isComposing) return;
+  event.preventDefault();
+  sendMessage();
+}
+
 const sendMessage = async () => {
   if (socket.value.readyState === 1 && messageToSend.value.trim() !== "") {
     await websocketStore.sendMessage(messageToSend.value)

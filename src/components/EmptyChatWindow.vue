@@ -3,8 +3,8 @@
         <div class="my-auto mx-auto">
             <!-- MOVED SVG INTO A SEPARATE TEMPLATE DUE TO PERFORMANC ISSUES -->
             <!-- RELATED TO LOADING SVG IN IMG -->
-            <EmptyChatIcon style="height: 100px; margin-left: 30%;" />
-            <p style="user-select: none;">Select a chat to continue messaging</p>
+            <EmptyChatIcon style="height: 100px; margin-inline-start: 30%;" />
+            <p style="user-select: none;">{{ $t('chooseChat') }}</p>
         </div>
     </v-col>
 </template>
