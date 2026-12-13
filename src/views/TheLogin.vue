@@ -1,165 +1,90 @@
 <template>
-  <v-card class="mx-auto mt-10 py-5 px-5" color="teal-lighten-4" width="400" max-width="100%" rounded="lg"
-    style="font-family: Sriracha;">
-    <v-card-text class="text-center text-h5" style="font-family: Sriracha !important;">
-      {{ $t('loginHeading') }}
-    </v-card-text>
-    <form @submit.prevent="submit">
-      <v-text-field v-model="username.value.value" :error-messages="username.errorMessage.value && $t(username.errorMessage.value)" :label="$t('usernameOrEmail')"
-        bg-color="teal-lighten-5" clearable class="my-3"></v-text-field>
+  <auth-screen :busy="isSubmitting" @google="userStore.googleAuthenticate()">
+    <form class="auth-form" novalidate @submit="submit">
+      <v-text-field
+        v-model="username.value.value"
+        name="username"
+        :label="$t('usernameOrEmail')"
+        :aria-label="$t('usernameOrEmail')"
+        :error-messages="username.errorMessage.value ? $t(username.errorMessage.value) : undefined"
+        autocomplete="username"
+        autocapitalize="none"
+        :spellcheck="false"
+        prepend-inner-icon="mdi-account-outline"
+        variant="outlined"
+        density="comfortable"
+        hide-details="auto"
+      />
 
-      <v-text-field v-model="password.value.value" :label="$t('password')" :error-messages="password.errorMessage.value && $t(password.errorMessage.value)"
-        bg-color="teal-lighten-5" counter :type="showPassword ? 'text' : 'password'">
-        <template #append-inner>
-          <button type="button" :aria-label="$t(showPassword ? 'hidePassword' : 'showPassword')" @click="showPassword = !showPassword">
-            <v-icon :icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'" />
-          </button>
-        </template>
-      </v-text-field>
+      <auth-password-field
+        v-model="password.value.value"
+        :error-key="password.errorMessage.value"
+        autocomplete="current-password"
+      />
 
-      <v-row justify="center" align="center">
-        <v-col cols="12">
-          <v-hover v-slot:default="{ isHovering, props }">
-            <v-btn v-bind="props" :color="isHovering ? 'teal-lighten-3' : ''" class="my-3 rounded-lg" block
-              size="large" type="submit">
-              {{ $t('login') }}
-            </v-btn>
-          </v-hover>
-        </v-col>
-      </v-row>
+      <p v-if="loginError" class="auth-error" role="alert">
+        {{ language === 'en' && backendError ? backendError : $t(loginError) }}
+      </p>
+
+      <v-btn
+        class="auth-submit" type="submit" color="primary" block
+        :loading="isSubmitting" :disabled="isSubmitting"
+      >
+        {{ $t('login') }}
+      </v-btn>
     </form>
-    <div class="text-center mt-3">
-      {{ $t('noAccount') }}
-      <a href="/register/" class="text-teal-darken-1 text-decoration-none font-weight-medium">{{ $t('register') }}</a>
-    </div>
-    <div v-if="loginError" class="text-red text-center">{{ language === 'en' && backendError ? backendError : $t(loginError) }}</div>
-
-    <p class="decorated mt-5" style="user-select: none;"><span>{{ $t('or') }}</span></p>
-
-    <div class="bg-white rounded-lg py-2 my-3 d-flex" id="google" @click="userStore.googleAuthenticate">
-      <v-icon class="ms-5" color="teal-darken-3" size="x-large">mdi-google</v-icon>
-      <button class="mx-auto my-auto" style="user-select: none">{{ $t('continueGoogle') }}
-      </button>
-    </div>
-
-  </v-card>
+  </auth-screen>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { useField, useForm } from 'vee-validate'
+import { useRouter } from 'vue-router'
+import { event } from 'vue-gtag'
+import { language } from '@/locales'
+import { useUserStore } from '@/store/userStore'
+import AuthScreen from '@/components/auth/AuthScreen.vue'
+import AuthPasswordField from '@/components/auth/AuthPasswordField.vue'
 
-import { ref } from "vue";
-import { language } from "@/locales";
-import { useField, useForm } from "vee-validate";
-import { useRouter } from "vue-router";
-import { useUserStore } from "@/store/userStore";
-import { useTheme } from 'vuetify'
-import { storeToRefs } from "pinia";
-import { event } from "vue-gtag";
+const userStore = useUserStore()
+const router = useRouter()
+const loginError = ref(null)
+const backendError = ref(null)
 
-
-const userStore = useUserStore();
-const router = useRouter();
-const loginError = ref(null);
-const backendError = ref(null);
-const theme = useTheme();
-
-
-const { currentTheme } = storeToRefs(userStore);
-
-
-const { handleSubmit, handleReset } = useForm({
+const { handleSubmit, isSubmitting } = useForm({
   validationSchema: {
     username(value) {
-
-      if (!value) {
-        return "required"
-      } else if (value?.length < 2) {
-        return "minTwo";
-      } else if (/\s/.test(value)) {
-        return "noSpaces";
-      }
-      return true;
+      if (!value) return 'required'
+      if (value.length < 2) return 'minTwo'
+      if (/\s/.test(value)) return 'noSpaces'
+      return true
     },
     password(value) {
-      if (value?.length >= 6) return true;
-      return "minPassword";
+      return value?.length >= 6 || 'minPassword'
     },
   },
-});
+})
+
+const username = useField('username')
+const password = useField('password')
 
 const submit = handleSubmit(async (userData) => {
+  loginError.value = null
+  backendError.value = null
   try {
-    handleReset();
-    await userStore.login(userData);
-
-    // set the theme
-    theme.global.name.value = currentTheme.value;
-    
-    loginGA();
-
-    setTimeout(() => {
-      router.push("/chat/"), 50;
-    });
+    await userStore.login(userData)
   } catch (error) {
-    const detail = error.response?.data?.detail;
-    backendError.value = typeof detail === "string" ? detail : null;
-    if (error.message === "Network Error") {
-      loginError.value = "networkError";
-    } else {
-      loginError.value = "loginError";
-    }
+    const detail = error.response?.data?.detail
+    backendError.value = typeof detail === 'string' ? detail : null
+    loginError.value = error.message === 'Network Error' ? 'networkError' : 'loginError'
+    return
   }
-});
 
-const username = useField("username");
-const password = useField("password");
-
-const showPassword = ref(false);
-
-const loginGA = () => {
-  event("user-logged-in", {
-    event_category: "analytics",
-    event_label: "User Logged In",
+  event('user-logged-in', {
+    event_category: 'analytics',
+    event_label: 'User Logged In',
     value: 1,
-  });
-}
-
+  })
+  await router.push({ name: 'Chat' })
+})
 </script>
-
-<style scoped>
-/* change bg color on hover */
-#google:hover {
-  /* teal-lighten-3 */
-  background-color: #80CBC4 !important;
-  cursor: pointer;
-}
-
-/* headlines with lines */
-.decorated {
-  overflow: hidden;
-  text-align: center;
-}
-
-.decorated>span {
-  position: relative;
-  display: inline-block;
-}
-
-.decorated>span:before,
-.decorated>span:after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  border-bottom: 1px solid;
-  width: 100vw;
-  margin: 0 20px;
-}
-
-.decorated>span:before {
-  right: 100%;
-}
-
-.decorated>span:after {
-  left: 100%;
-}
-</style>

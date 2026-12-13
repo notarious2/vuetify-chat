@@ -35,10 +35,15 @@
           </v-menu>
         </template>
 
-        <template v-else>
-          <router-link class="account-link" :to="{ name: 'Login' }">{{ $t('login') }}</router-link>
-          <router-link class="account-link register-link" :to="{ name: 'Register' }">{{ $t('register') }}</router-link>
-        </template>
+        <v-btn
+          v-else
+          :icon="night ? 'mdi-white-balance-sunny' : 'mdi-weather-night'"
+          variant="text"
+          class="theme-toggle"
+          :aria-label="$t(night ? 'switchDay' : 'switchNight')"
+          :title="$t(night ? 'switchDay' : 'switchNight')"
+          @click="toggleNight"
+        />
       </nav>
     </div>
   </v-app-bar>
@@ -48,6 +53,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
+import { night, toggleNight } from '@/utils/landingTheme'
 import BrandMark from '@/components/BrandMark.vue'
 import LanguagePicker from '@/components/LanguagePicker.vue'
 import defaultAvatar from '@/assets/photo-default.png'
@@ -157,25 +163,6 @@ async function logout() {
   border: 1px solid rgb(var(--v-theme-chat-line));
   border-radius: 50%;
   object-fit: cover;
-}
-
-.account-link {
-  border-radius: 999px;
-  color: inherit;
-  font-size: .86rem;
-  font-weight: 800;
-  line-height: 1.2;
-  padding: 8px;
-  text-align: center;
-  text-decoration: none;
-}
-
-.register-link {
-  background: rgb(var(--v-theme-chat-selected));
-}
-
-.account-link:hover {
-  text-decoration: underline;
 }
 
 @media (max-width: 400px) {

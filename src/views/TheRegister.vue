@@ -1,63 +1,99 @@
 <template>
-  <v-card class="mx-auto my-10 py-5 px-5" color="teal-lighten-4" width="400" max-width="100%" rounded="lg"
-    style="font-family: Sriracha;">
-    <v-card-text class="text-center text-h5 my-3" style="font-family: Sriracha !important;">
-      {{ $t('registerHeading') }}
-    </v-card-text>
+  <auth-screen registration :busy="isSubmitting" @google="userStore.googleAuthenticate()">
+    <form class="auth-form" novalidate @submit="submit">
+      <div class="name-fields">
+        <v-text-field
+          v-model="firstName.value.value"
+          name="given-name"
+          :label="$t('firstName')"
+          :aria-label="$t('firstName')"
+          :error-messages="firstName.errorMessage.value ? $t(firstName.errorMessage.value) : undefined"
+          autocomplete="given-name"
+          variant="outlined"
+          density="comfortable"
+          hide-details="auto"
+          dir="auto"
+        />
+        <v-text-field
+          v-model="lastName.value.value"
+          name="family-name"
+          :label="$t('lastName')"
+          :aria-label="$t('lastName')"
+          :error-messages="lastName.errorMessage.value ? $t(lastName.errorMessage.value) : undefined"
+          autocomplete="family-name"
+          variant="outlined"
+          density="comfortable"
+          hide-details="auto"
+          dir="auto"
+        />
+      </div>
 
-    <form @submit.prevent="submit">
-      <v-text-field v-model="firstName.value.value" :counter="20" :error-messages="firstName.errorMessage.value && $t(firstName.errorMessage.value)"
-        :label="$t('firstName')" bg-color="teal-lighten-5" clearable class="mb-1"></v-text-field>
+      <v-text-field
+        v-model="username.value.value"
+        name="username"
+        :label="$t('username')"
+        :aria-label="$t('username')"
+        :error-messages="username.errorMessage.value ? $t(username.errorMessage.value) : undefined"
+        autocomplete="username"
+        autocapitalize="none"
+        :spellcheck="false"
+        prepend-inner-icon="mdi-at"
+        variant="outlined"
+        density="comfortable"
+        hide-details="auto"
+      />
 
-      <v-text-field v-model="lastName.value.value" :counter="20" :error-messages="lastName.errorMessage.value && $t(lastName.errorMessage.value)"
-        :label="$t('lastName')" bg-color="teal-lighten-5" clearable class="mb-1"></v-text-field>
+      <v-text-field
+        v-model="email.value.value"
+        name="email"
+        type="email"
+        :label="$t('email')"
+        :aria-label="$t('email')"
+        :error-messages="email.errorMessage.value ? $t(email.errorMessage.value) : undefined"
+        autocomplete="email"
+        autocapitalize="none"
+        prepend-inner-icon="mdi-email-outline"
+        variant="outlined"
+        density="comfortable"
+        hide-details="auto"
+      />
 
-      <v-text-field v-model="username.value.value" :counter="20" :error-messages="username.errorMessage.value && $t(username.errorMessage.value)"
-        :label="$t('username')" bg-color="teal-lighten-5" clearable class="mb-1"></v-text-field>
+      <auth-password-field
+        v-model="password.value.value"
+        :error-key="password.errorMessage.value"
+        autocomplete="new-password"
+      />
 
-      <v-text-field v-model="email.value.value" :error-messages="email.errorMessage.value && $t(email.errorMessage.value)" :label="$t('email')"
-        bg-color="teal-lighten-5" clearable class="mb-1"></v-text-field>
+      <v-file-input
+        v-model="profileImage.value.value"
+        :label="$t('optionalPicture')"
+        :aria-label="$t('optionalPicture')"
+        :error-messages="profileImage.errorMessage.value ? $t(profileImage.errorMessage.value) : undefined"
+        :hint="$t('imageSize')"
+        accept="image/jpeg,image/png,image/webp"
+        :prepend-icon="null"
+        prepend-inner-icon="mdi-camera-outline"
+        variant="outlined"
+        density="comfortable"
+        clearable
+        show-size
+        hide-details="auto"
+      />
 
-      <v-text-field v-model="password.value.value" counter :label="$t('password')" :error-messages="password.errorMessage.value && $t(password.errorMessage.value)"
-        bg-color="teal-lighten-5" :type="showPassword ? 'text' : 'password'"
-        class="mb-1" autocomplete="on">
-        <template #append-inner>
-          <button type="button" :aria-label="$t(showPassword ? 'hidePassword' : 'showPassword')" @click="showPassword = !showPassword">
-            <v-icon :icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'" />
-          </button>
-        </template>
-      </v-text-field>
+      <p v-if="registrationError" class="auth-error" role="alert">
+        {{ language === 'en' && backendError ? backendError : $t(registrationError) }}
+      </p>
 
-      <v-file-input v-model="profileImage.value.value" :error-messages="profileImage.errorMessage.value && $t(profileImage.errorMessage.value)"
-        bg-color="teal-lighten-5" clearable show-size :prepend-icon="null" prepend-inner-icon="mdi-camera"
-        @click:clear="profileImage.handleReset()"
-        accept="image/*" text-align: center :label="$t('optionalPicture')" class="mb-1"></v-file-input>
-
-      <v-hover v-slot:default="{ isHovering, props }">
-        <v-btn v-bind="props" :color="isHovering ? 'teal-lighten-3' : ''" class="rounded-lg" size="large" block
-          type="submit">
-          {{ $t('register') }} </v-btn>
-      </v-hover>
-
+      <v-btn
+        class="auth-submit" type="submit" color="primary" block
+        :loading="isSubmitting" :disabled="isSubmitting"
+      >
+        {{ $t('register') }}
+      </v-btn>
     </form>
-    <div class="text-center my-3">
-      {{ $t('hasAccount') }}
-      <a href="/login/" class="text-teal-darken-1 text-decoration-none font-weight-medium">{{ $t('login') }}</a>
-    </div>
-    <div v-if="registrationError" class="text-red text-center mt-2">
-      {{ language === 'en' && backendError ? backendError : $t(registrationError) }}
-    </div>
-
-    <p class="decorated mt-5" style="user-select: none"><span>{{ $t('or') }}</span></p>
-
-    <div class="bg-white rounded-lg py-2 my-3 d-flex" id="google" @click="userStore.googleAuthenticate">
-      <v-icon class="ms-5" color="teal-darken-3" size="x-large">mdi-google</v-icon>
-      <button class="mx-auto my-auto" style="user-select: none">{{ $t('continueGoogle') }}
-      </button>
-    </div>
-
-  </v-card>
+  </auth-screen>
 </template>
+
 <script setup>
 import { ref } from "vue";
 import { language } from "@/locales";
@@ -65,6 +101,8 @@ import { useField, useForm } from "vee-validate";
 import { useUserStore } from "@/store/userStore";
 
 import { useRouter } from "vue-router";
+import AuthScreen from '@/components/auth/AuthScreen.vue';
+import AuthPasswordField from '@/components/auth/AuthPasswordField.vue';
 
 
 const userStore = useUserStore();
@@ -85,7 +123,7 @@ function validateName(value) {
     return true;
   }
 }
-const { handleSubmit, handleReset } = useForm({
+const { handleSubmit, isSubmitting } = useForm({
   validationSchema: {
     firstName(value) {
       return validateName(value);
@@ -139,10 +177,10 @@ const email = useField("email");
 const password = useField("password");
 const profileImage = useField("profileImage");
 
-const showPassword = ref(false);
-
 const submit = handleSubmit(async (data) => {
-  let userData = {
+  registrationError.value = null;
+  backendError.value = null;
+  const userData = {
     first_name: data.firstName,
     last_name: data.lastName,
     username: data.username,
@@ -153,9 +191,6 @@ const submit = handleSubmit(async (data) => {
 
   try {
     await userStore.register(userData);
-    setTimeout(() => {
-      router.push("/login/"), 50;
-    });
   } catch (error) {
     const detail = error.response?.data?.detail;
     if (Array.isArray(detail)) {
@@ -167,46 +202,22 @@ const submit = handleSubmit(async (data) => {
       registrationError.value = "networkError";
     } else {
       registrationError.value = "registrationError";
-      if (!error.response.data?.detail) handleReset();
     }
+    return;
   }
+  await router.push({ name: 'Login' });
 });
 </script>
 
 <style scoped>
-/* change bg color on hover */
-#google:hover {
-  /* teal-lighten-3 */
-  background-color: #80CBC4 !important;
-  cursor: pointer;
+.name-fields {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-/* headlines with lines */
-.decorated {
-  overflow: hidden;
-  text-align: center;
-}
-
-.decorated>span {
-  position: relative;
-  display: inline-block;
-}
-
-.decorated>span:before,
-.decorated>span:after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  border-bottom: 1px solid;
-  width: 100vw;
-  margin: 0 20px;
-}
-
-.decorated>span:before {
-  right: 100%;
-}
-
-.decorated>span:after {
-  left: 100%;
+@media (max-width: 390px) {
+  .name-fields { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

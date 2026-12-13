@@ -73,6 +73,7 @@ import ChatDemo from '@/components/ChatDemo.vue'
 import BrandMark from '@/components/BrandMark.vue'
 import LanguagePicker from '@/components/LanguagePicker.vue'
 import { translate } from '@/locales'
+import { night, toggleNight } from '@/utils/landingTheme'
 import dayScene from '@/assets/home/day.webp'
 import nightScene from '@/assets/home/night.webp'
 import dayPortrait from '@/assets/home/day-portrait.webp'
@@ -84,14 +85,8 @@ const user = useUserStore()
 const theme = useTheme()
 const destination = computed(() => ({ name: user.isLoggedIn ? 'Chat' : 'Register' }))
 const showDemo = ref(false)
-const night = ref(localStorage.getItem('ponder-home-night') === 'true')
 const themeLabel = computed(() => translate(night.value ? 'switchDay' : 'switchNight'))
 const headline = computed(() => translate('homeHighlight').split(/<\/?accent>/))
-
-function toggleNight() {
-  night.value = !night.value
-  localStorage.setItem('ponder-home-night', String(night.value))
-}
 
 async function logout() {
   await user.logout()
