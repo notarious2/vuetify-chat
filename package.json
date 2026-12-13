@@ -15,7 +15,6 @@
     "pinia": "^2.0.0",
     "pinia-plugin-persistedstate": "^3.2.0",
     "roboto-fontface": "*",
-    "uuid": "^9.0.1",
     "vee-validate": "^4.11.6",
     "vue": "^3.2.0",
     "vue-gtag": "^2.0.1",
@@ -25,12 +24,12 @@
     "webfontloader": "^1.0.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^4.0.0",
+    "@vitejs/plugin-vue": "^5",
     "eslint": "^8.37.0",
     "eslint-plugin-vue": "^9.3.0",
     "sass": "^1.60.0",
-    "vite": "^4.2.0",
-    "vite-plugin-vuetify": "^1.0.0"
+    "vite": "^6",
+    "vite-plugin-vuetify": "^2"
   },
   "engines": {
     "node": "22.x"

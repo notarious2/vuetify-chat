@@ -1,67 +1,46 @@
 <template>
-  <v-container style="max-width: 1000px" :class="compactView ? 'pa-0' : ''">
-    <v-row no-gutters>
-      <!-- LEFT PANEL START -->
-      <v-col class="bg-items rounded-s-lg fill-height" :cols="compactView ? 12 : 4">
-        <MenuPanel v-show="!compactView" />
+  <section class="chat-workspace" :class="{ 'is-compact': compactView }">
+    <div class="chat-shell">
+      <aside v-if="!compactView || !threadVisible" class="chat-sidebar" :aria-label="$t(workspaceTitle)">
+        <header class="sidebar-header">
+          <h1>{{ $t(workspaceTitle) }}</h1>
+          <MenuPanel />
+        </header>
 
-        <!-- wait for asynchronous component to load -->
-        <!-- https://kaperskyguru.medium.com/exploring-suspense-in-vue-3-9e88c0c4535d -->
-        <suspense v-if="isSearch">
-          <template #default>
-            <ContactsList :style="compactView ? { height: '540px' } : { height: '640px' }"
-              :class="compactView ? '' : 'rounded-bs-lg'" />
+        <div class="sidebar-content">
+          <ContactsList v-if="isSearch" />
+          <ChatsList v-else-if="isChat" />
+          <template v-else-if="isGroup">
+            <GroupsList />
+            <ChatEmptyState v-if="compactView" mode="groups" />
           </template>
-          <template #fallback>
-            <ContactsLoading v-once :style="compactView ? { height: '540px' } : { height: '640px' }" />
-          </template>
-        </suspense>
+        </div>
+      </aside>
 
-        <ChatsList v-if="(isChat && !chatSelected) || (isChat && !compactView)"
-          :style="compactView ? { height: '540px' } : { height: '640px' }" :class="compactView ? '' : 'rounded-bs-lg'" />
+      <div v-if="!compactView || threadVisible" class="chat-pane">
+        <SelectedChatWindow v-if="threadVisible" />
+        <ChatEmptyState v-else :mode="isSearch ? 'contacts' : isGroup ? 'groups' : 'chats'" />
+      </div>
+    </div>
 
-        <!-- these two appear irrespective of view -->
-
-        <SelectedChatWindow v-if="compactView && isChat && chatSelected" style="height: 600px" />
-        <GroupsList v-if="!compactView && isGroup" style="height: 640px" />
-        <EmptyGroupWindow v-if="compactView && isGroup" style="height: 540px" />
-      </v-col>
-      <v-col v-show="compactView">
-        <MenuPanel />
-      </v-col>
-
-      <!-- LEFT PANEL CHATS END -->
-
-      <!-- RIGHT PANEL START  ONLY FOR LARGE VIEW -->
-      <v-col v-if="!compactView" class="ma-0 pa-0">
-
-        <SelectedChatWindow v-if="isChat && chatSelected" />
-        <EmptyChatWindow v-else-if="isChat && !chatSelected" />
-        <EmptySearchWindow v-else-if="isSearch" />
-        <EmptyGroupWindow v-else-if="isGroup" class="rounded-e-lg" />
-      </v-col>
-      <!-- RIGHT PANEL END -->
-    </v-row>
-    <v-alert v-if="Object.keys(systemMessage).length > 0"
-           min-height="70px"
-           :color="alertColor"
-           style="position: absolute; bottom: 60%"
-           :style="compactView ? 'inset-inline-end: 10%;' : 'inset-inline-end: 30%;'"
-           closable
-           theme="dark"
-           :icon="alertIcon"
-           class="mt-3 text-center text-h6 font-weight-bold mx-auto rounded-xl">
-    {{ $t(systemMessage.key, systemMessage.params) }}
-  </v-alert>
-  </v-container>
+    <v-alert
+      v-if="systemMessage.key"
+      :key="systemMessage.key"
+      :color="alertColor"
+      :icon="alertIcon"
+      class="chat-alert"
+      closable
+      @click:close="systemMessage = {}"
+    >
+      {{ $t(systemMessage.key, systemMessage.params) }}
+    </v-alert>
+  </section>
 </template>
 
 <script setup>
 import {
   onMounted,
   onUnmounted,
-  onUpdated,
-  defineAsyncComponent,
   computed,
   watchEffect,
 } from "vue";
@@ -81,6 +60,9 @@ const alertColor = computed(() => {
       return 'indigo-lighten-2';
   }
 });
+const workspaceTitle = computed(() => isSearch.value ? 'contacts' : isGroup.value ? 'groupChats' : 'directChats');
+const threadVisible = computed(() => isChat.value && chatSelected.value);
+
 const alertIcon = computed(() => {
   switch (systemMessage.value.type) {
     case 'success':
@@ -95,23 +77,16 @@ const alertIcon = computed(() => {
 });
 const theme = useTheme();
 
-const ContactsList = defineAsyncComponent(() =>
-  import("@/components/ContactsList.vue")
-);
-const GroupsList = defineAsyncComponent(() =>
-  import("@/components/GroupsList.vue")
-);
+import ContactsList from "@/components/ContactsList.vue";
+import GroupsList from "@/components/GroupsList.vue";
 
-import EmptyChatWindow from "@/components/EmptyChatWindow.vue";
+import ChatEmptyState from "@/components/chat/ChatEmptyState.vue";
 import ChatsList from "@/components/ChatsList.vue";
 import MenuPanel from "@/components/MenuPanel.vue";
 
-import ContactsLoading from "@/components/ContactsLoading.vue";
 
 
 import SelectedChatWindow from "@/components/chat/SelectedChatWindow.vue"
-import EmptyGroupWindow from "@/components/EmptyGroupWindow.vue"
-import EmptySearchWindow from "@/components/EmptySearchWindow.vue"
 
 import { useChatStore } from "@/store/chatStore";
 import { useMessageStore } from "@/store/messageStore";
@@ -142,11 +117,14 @@ watchEffect(() => {
   document.title = `${title} · Ponder Pal`;
 });
 
-// important to render appropriate view
-compactView.value = window.innerWidth < 700 ? true : false;
+function handleWindowChange() {
+  compactView.value = window.innerWidth < 760;
+}
+
+handleWindowChange();
 
 onMounted(async () => {
-  theme.global.name.value = currentTheme.value;
+  window.addEventListener("resize", handleWindowChange);
 
   await chatStore.getDirectChats(currentUser.value.userGUID);
   // connect to websocket only if connection does not exist
@@ -157,17 +135,10 @@ onMounted(async () => {
 
   userStore.setEmptyFriendStatuses();
 
-  window.addEventListener("resize", handleWindowChange);
-  compactView.value = window.innerWidth < 700 ? true : false;
 });
 
-const handleWindowChange = () => {
-  // console.log("WIDTH", window.innerWidth, "Available", window.screen.availWidth);
-  compactView.value = window.innerWidth < 700 ? true : false;
-};
-
-onUpdated(() => {
-  console.log("Updated");
+watchEffect(() => {
+  theme.global.name.value = currentTheme.value === 'midnight' ? 'midnight' : 'teal';
 });
 
 onUnmounted(() => {
@@ -176,8 +147,103 @@ onUnmounted(() => {
 });
 </script>
 
+
 <style scoped>
-/* #Chat {
-  background-image: url("@/assets/chat-background.jpg");
-} */
+.chat-workspace {
+  --chat-ink: rgb(var(--v-theme-on-surface));
+  --chat-muted: rgb(var(--v-theme-chat-muted));
+  --chat-line: rgb(var(--v-theme-chat-line));
+  --chat-bg: rgb(var(--v-theme-background));
+  --chat-surface: rgb(var(--v-theme-surface));
+  --chat-tint: rgb(var(--v-theme-chat-tint));
+  --chat-selected: rgb(var(--v-theme-chat-selected));
+  --chat-accent: rgb(var(--v-theme-primary));
+  --chat-on-accent: rgb(var(--v-theme-on-primary));
+  --chat-orbit: rgb(var(--v-theme-chat-orbit));
+
+  position: relative;
+  box-sizing: border-box;
+  height: calc(100vh - var(--v-layout-top, 0px));
+  height: calc(100dvh - var(--v-layout-top, 0px));
+  min-height: 280px;
+  padding: clamp(14px, 3vw, 36px);
+  background: radial-gradient(ellipse at 82% 0%, var(--chat-orbit), transparent 58%), var(--chat-bg);
+  color: var(--chat-ink);
+  font: 600 1rem/1.45 Nunito, system-ui, sans-serif;
+}
+
+.chat-shell {
+  max-width: 1256px;
+  height: 100%;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(248px, 30%) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--chat-line);
+  border-radius: 28px;
+  background: var(--chat-surface);
+  box-shadow: 0 20px 56px #0e41621c;
+}
+
+.chat-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border-inline-end: 1px solid var(--chat-line);
+}
+
+.sidebar-header {
+  flex: none;
+  display: grid;
+  gap: 16px;
+  padding: 22px 20px 14px;
+}
+
+.sidebar-header h1 {
+  font-size: clamp(1.5rem, 2vw, 1.9rem);
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -.025em;
+}
+
+.sidebar-content {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  padding: 0 12px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--chat-line) transparent;
+}
+
+.chat-pane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  background: var(--chat-tint);
+}
+
+.chat-alert {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: clamp(10px, 4vw, 50px);
+  inset-block-end: clamp(85px, 14vh, 135px);
+  max-width: min(440px, 90%);
+  border-radius: 18px;
+  box-shadow: 0 8px 24px #0e263d2b;
+}
+
+.is-compact {
+  padding: 0;
+}
+
+.is-compact .chat-shell {
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+}
+
+.is-compact .chat-sidebar {
+  border: 0;
+}
 </style>

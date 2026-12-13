@@ -64,7 +64,7 @@
   "noSpaces": "No se admiten espacios.",
   "validEmail": "Introduce un correo electrónico válido.",
   "minPassword": "Introduce una contraseña de al menos 6 caracteres.",
-  "imageSize": "La imagen debe ocupar 20 MB o menos.",
+  "imageSize": "La imagen debe ocupar 5 MB o menos.",
   "imageFormat": "Este formato de imagen no es compatible.",
   "networkError": "Error de red. Inténtalo de nuevo.",
   "loginError": "No se pudo iniciar sesión. Revisa tus datos e inténtalo de nuevo.",
@@ -116,5 +116,11 @@
   "emojiPlaces": "Viajes y lugares",
   "emojiObjects": "Objetos",
   "emojiSymbols": "Símbolos",
-  "emojiFlags": "Banderas"
+  "emojiFlags": "Banderas",
+  "usernameCharacters": "Usa solo letras de la A a la Z, números, guiones bajos (_), puntos (.) y guiones (-).",
+  "groupsTab": "Grupos",
+  "noChats": "Aún no hay chats. Abre Contactos para iniciar una conversación.",
+  "noContacts": "No se encontraron contactos.",
+  "noMessages": "Envía un mensaje para iniciar la conversación.",
+  "deleteChatConfirm": "¿Eliminar este chat y todos sus mensajes para ambos?"
 }

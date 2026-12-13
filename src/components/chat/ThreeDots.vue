@@ -10,14 +10,15 @@
 /*Huge thanks to @tobiasahlin at http://tobiasahlin.com/spinkit/ */
 .spinner {
   margin: 0;
-  width: 70px;
+  width: 32px;
   text-align: center;
 }
 
 .spinner > div {
-  width: 9px;
-  height: 9px;
-  background-color: teal;
+  width: 5px;
+  height: 5px;
+  margin-inline: 1px;
+  background-color: var(--chat-accent);
 
   border-radius: 100%;
   display: inline-block;
@@ -48,5 +49,8 @@
     -webkit-transform: scale(1.0);
     transform: scale(1.0);
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner > div { animation: none; }
 }
 </style>

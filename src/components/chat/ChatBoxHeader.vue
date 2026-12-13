@@ -1,128 +1,152 @@
 <template>
-  <v-card class="rounded-0" color="panel" height="60px" :class="compactView ? 'rounded-te-0' : 'rounded-te-lg'">
+  <header class="thread-header">
+    <button v-if="compactView" class="back-button" type="button" :aria-label="$t('back')" @click="goBack">
+      <v-icon icon="mdi-arrow-left" size="24" />
+    </button>
 
-    <v-card-title style="
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-            ">
+    <button
+      v-if="chat.currentFriendImage && !avatarFailed"
+      type="button"
+      class="avatar-button"
+      :aria-label="$t('profilePicture')"
+      @click="showPhoto = true"
+    >
+      <chat-avatar :name="chat.currentFriendFirstName" :source="chat.currentFriendImage" :status="status" @image-error="avatarFailed = true" />
+    </button>
+    <chat-avatar v-else :name="chat.currentFriendFirstName" :status="status" />
 
-      <div class="d-flex align-center">
-        <button type="button" class="me-3 back-button" :aria-label="$t('back')" @click="goBack">
-          <img :src="ArrowBackImageURL" alt="" :class="currentTheme === 'teal' ? 'filter-teal' : 'filter-midnight'" />
-        </button>
-        <img v-if="currentFriendImage && !currentFriendImageError" :src="currentFriendImage" class="profile-image"
-          :alt="$t('profilePicture')" style="cursor: pointer;" @error="handleImageError()"
-          @click="showPhoto = true" />
-        <img v-else-if="currentFriendImageError" :src="notAvailablePhotoURL" alt=""
-          class="profile-image">
-        <img v-else :src="defaultPhotoURL" alt="" class="profile-image">
-        <StatusCircle :friendStatus="friendStatuses[currentFriendGUID]" />
-        <bdi class="ms-1">{{ currentFriendFirstName }}</bdi>
-      </div>
+    <div class="thread-person">
+      <h2><bdi>{{ chat.currentFriendFirstName }}</bdi></h2>
+      <p class="presence" :class="{ online: status === 'online' }">{{ $t(status) }}</p>
+    </div>
 
-      <v-menu :close-on-content-click="false">
-        <template v-slot:activator="{ props }">
-          <v-icon v-bind="props" size="large" color="primary" :aria-label="$t('chatOptions')">mdi-dots-vertical
-          </v-icon>
-        </template>
-        <v-list bg-color="submenu">
-          <v-list-item append-icon="mdi-delete" :title="$t('deleteChat')" @click="deleteChat(currentChatGUID)">
-          </v-list-item>
-        </v-list>
-      </v-menu>
-    </v-card-title>
-    <v-dialog width="50%" v-model="showPhoto">
-      <img :src="currentFriendImage" :class="compactView ? 'image-enlarged-small' : 'image-enlarged-large'"
-        :alt="$t('profilePicture')">
+    <v-menu>
+      <template #activator="{ props }">
+        <v-btn v-bind="props" class="thread-menu" icon="mdi-dots-vertical" variant="text" :aria-label="$t('chatOptions')" />
+      </template>
+      <v-list rounded="xl">
+        <v-list-item
+          v-if="chat.currentChatGUID !== 'unassigned'"
+          prepend-icon="mdi-delete-outline"
+          :title="$t('deleteChat')"
+          @click="deleteChat(chat.currentChatGUID)"
+        />
+        <v-list-item prepend-icon="mdi-close" :title="$t('close')" @click="goBack" />
+      </v-list>
+    </v-menu>
+
+    <v-dialog v-model="showPhoto" max-width="520" :aria-label="$t('profilePicture')">
+      <img class="profile-preview" :src="chat.currentFriendImage" :alt="$t('profilePicture')">
     </v-dialog>
-  </v-card>
+  </header>
 </template>
 
-
 <script setup>
-import { storeToRefs } from "pinia";
-import { useChatStore } from "@/store/chatStore";
-import { useUserStore } from "@/store/userStore";
-import { useMainStore } from "@/store/mainStore";
-import { useWebsocketStore } from "@/store/websocketStore";
+import { translate } from '@/locales'
+import { computed, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
+import ChatAvatar from '@/components/chat/ChatAvatar.vue'
+import { useChatStore } from '@/store/chatStore'
+import { useUserStore } from '@/store/userStore'
+import { useMainStore } from '@/store/mainStore'
+import { useWebsocketStore } from '@/store/websocketStore'
 
-import { ref } from "vue";
-
-import StatusCircle from "@/components/StatusCircle.vue";
-
-const chatStore = useChatStore();
-const userStore = useUserStore();
-const mainStore = useMainStore();
-const websocketStore = useWebsocketStore();
-
-
-const { compactView } = storeToRefs(mainStore);
-const { friendStatuses, currentTheme } = storeToRefs(userStore);
-const { currentFriendUserName, currentFriendFirstName, currentFriendImageError, currentFriendGUID, currentFriendImage, chatSelected, currentChatGUID } = storeToRefs(chatStore);
-
-const ArrowBackImageURL = new URL("@/assets/arrow_back.svg", import.meta.url).href;
-const defaultPhotoURL = new URL("@/assets/photo-default.png", import.meta.url).href;
-const notAvailablePhotoURL = new URL("@/assets/photo-not-available.png", import.meta.url).href;
+const chat = useChatStore()
+const user = useUserStore()
+const websocket = useWebsocketStore()
+const { compactView } = storeToRefs(useMainStore())
+const status = computed(() => user.friendStatuses[chat.currentFriendGUID] ?? 'offline')
 
 const showPhoto = ref(false)
+const avatarFailed = ref(false)
+watch(() => chat.currentFriendImage, () => {
+  avatarFailed.value = false
+  showPhoto.value = false
+})
 
-const goBack = () => {
-  chatSelected.value = false;
-  currentChatGUID.value = null;
-  currentFriendImage.value = "";
-  currentFriendUserName.value = "";
-  currentFriendFirstName.value = "";
-  currentFriendGUID.value = "";
+function goBack() {
+  chat.$patch({
+    chatSelected: false,
+    currentChatGUID: null,
+    currentFriendImage: '',
+    currentFriendUserName: '',
+    currentFriendFirstName: '',
+    currentFriendGUID: '',
+  })
 }
 
-const handleImageError = () => {
-  currentFriendImageError.value = true;
-};
-
-const deleteChat = async (chatGUID) => {
-  const chatDeleted = await chatStore.deleteDirectChat(chatGUID)
-  if (chatDeleted) {
-    goBack();
-    await websocketStore.sendChatDeleted(chatGUID)
+async function deleteChat(chatGUID) {
+  // deleting removes the chat and every message for both participants, and cannot be undone
+  if (!window.confirm(translate('deleteChatConfirm'))) {
+    return
   }
-};
-
-
+  if (await chat.deleteDirectChat(chatGUID)) {
+    goBack()
+    await websocket.sendChatDeleted(chatGUID)
+  }
+}
 </script>
 
 <style scoped>
-.back-button img {
+.thread-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding: 12px clamp(12px, 3vw, 24px);
+  background: var(--chat-surface);
+  border-block-end: 1px solid var(--chat-line);
+}
+
+.thread-person { min-width: 0; flex: 1; }
+
+h2 {
+  font-size: 1.18rem;
+  line-height: 1.25;
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.presence {
+  color: var(--chat-muted);
+  font-size: .8rem;
+  line-height: 1.4;
+}
+
+.presence.online { color: rgb(var(--v-theme-chat-online)); }
+
+.avatar-button {
+  display: inline-flex;
+  border-radius: 50%;
+}
+
+.back-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--chat-tint);
+  color: var(--chat-accent);
+}
+
+.back-button:dir(rtl) .v-icon { transform: scaleX(-1); }
+
+.thread-menu { color: var(--chat-muted); }
+
+.profile-preview {
   display: block;
-  height: 30px;
+  max-width: 100%;
+  max-height: 78dvh;
+  margin: auto;
+  border-radius: 20px;
+  object-fit: contain;
 }
 
-.back-button:dir(rtl) img {
-  transform: scaleX(-1);
-}
-
-.filter-teal {
-  filter: invert(35%) sepia(21%) saturate(3419%) hue-rotate(145deg) brightness(95%) contrast(102%);
-}
-
-.filter-midnight {
-  filter: brightness(0) saturate(100%) invert(85%) sepia(73%) saturate(41%) hue-rotate(352deg) brightness(113%) contrast(93%);
-}
-
-.image-enlarged-large {
-  border-radius: 50%;
-  width: 500px;
-  height: 500px;
-  object-fit: cover;
-}
-
-.image-enlarged-small {
-  border-radius: 50%;
-  width: 300px;
-  height: 300px;
-  object-fit: cover;
-  position: absolute;
-  bottom: 0;
-  left: -25%;
+@media (max-width: 400px) {
+  .thread-header { gap: 8px; }
 }
 </style>

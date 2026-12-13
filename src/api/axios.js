@@ -10,40 +10,61 @@ const axiosInstance = axios.create({
 });
 
 
+// requests that must never trigger a session refresh (they authenticate, or end the session themselves)
+const AUTH_URLS = ["/login/", "/google-login/", "/register/", "/refresh/", "/logout/"];
+
+let refreshPromise = null;
+
+/**
+ * Renews the access token. Concurrent callers share one request: when several requests fail with 401 at once
+ * (e.g. after the access token expired), only one refresh is sent.
+ */
+export function refreshSession() {
+  if (!refreshPromise) {
+    refreshPromise = axiosInstance.post("/refresh/").finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+async function endSession() {
+  // the session is over: forget this user's data in this tab
+  await useUserStore(pinia).clearSession();
+  router.push("/login/");
+}
+
 axiosInstance.interceptors.response.use(
-  (response) => {
-    // If the response is successful, just return it
-    return response;
-  },
+  (response) => response,
   async (error) => {
     const originalRequest = error.config;
-    // if refresh token is invalid
-    if (error.response && originalRequest.url === "/refresh/") {
-      // the session is over: forget this user's data in this tab
-      await useUserStore(pinia).clearSession();
-      router.push("/login/");
+    const status = error.response?.status;
+    if (!error.response || !originalRequest) {
+      throw error;
     }
-    else if (error.response && error.response.status === 401) {
-      try {
-        // try to get new refresh token
-        if (originalRequest.url !=="/refresh/") {
-          console.log("TRYING ORIGINAL REQUEST", originalRequest.url === "/refresh/");
-          await axiosInstance.post('/refresh/', { withCredentials: true });
-        }
-        return axios.request(originalRequest);
 
-      } catch (refreshError) {
+    // the refresh itself failed: the session has ended (expired, logged out elsewhere, or revoked)
+    if (originalRequest.url === "/refresh/") {
+      await endSession();
+      throw error;
+    }
 
-        throw refreshError;
+    if (status === 401 && !AUTH_URLS.includes(originalRequest.url)) {
+      if (originalRequest._retriedAfterRefresh) {
+        // still unauthorized with a fresh token
+        await endSession();
+        throw error;
       }
+      originalRequest._retriedAfterRefresh = true;
+      await refreshSession();
+      // retried through this instance, so its interceptors apply to the retry as well
+      return axiosInstance.request(originalRequest);
     }
-    // catch a case when there are no http-only cookies (access token)
-    // then mark user as logged out
-    if (error.response && error.response.status === 422 && error.response.data?.detail?.[0]?.loc?.[1] === 'access_token') {
-      await useUserStore(pinia).clearSession();
-      router.push("/login/");
+
+    // no access token cookie at all: logged out
+    if (status === 422 && error.response.data?.detail?.[0]?.loc?.[1] === "access_token") {
+      await endSession();
     }
-    // For other error cases, re-throw the error
     throw error;
   }
 );

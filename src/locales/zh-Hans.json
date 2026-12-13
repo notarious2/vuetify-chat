@@ -64,7 +64,7 @@
   "noSpaces": "不能包含空格。",
   "validEmail": "请输入有效的电子邮箱地址。",
   "minPassword": "密码至少需要 6 个字符。",
-  "imageSize": "图片不能超过 20 MB。",
+  "imageSize": "图片不能超过 5 MB。",
   "imageFormat": "不支持此图片格式。",
   "networkError": "网络错误，请重试。",
   "loginError": "无法登录。请检查登录信息后重试。",
@@ -116,5 +116,11 @@
   "emojiPlaces": "旅行与地点",
   "emojiObjects": "物品",
   "emojiSymbols": "符号",
-  "emojiFlags": "旗帜"
+  "emojiFlags": "旗帜",
+  "usernameCharacters": "只能使用英文字母、数字、下划线（_）、句点（.）和连字符（-）。",
+  "groupsTab": "群组",
+  "noChats": "暂无聊天。打开联系人即可开始对话。",
+  "noContacts": "未找到联系人。",
+  "noMessages": "发送一条消息开始对话。",
+  "deleteChatConfirm": "要为你们双方删除此聊天及其所有消息吗？"
 }

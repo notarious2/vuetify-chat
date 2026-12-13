@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import { useChatStore } from "@/store/chatStore";
 import { useMessageStore } from "@/store/messageStore";
 import { useUserStore } from "@/store/userStore";
-import axios from "@/api/axios";
+import { refreshSession } from "@/api/axios";
 
 // errors the server sends when a new message could not be saved
 const SEND_ERRORS = [
@@ -101,7 +101,7 @@ export const useWebsocketStore = defineStore("websocket", {
       this.reconnectTimer = setTimeout(async () => {
         // the websocket authenticates with the access token cookie, which expires: renew it first
         try {
-          await axios.post("/refresh/");
+          await refreshSession();
         } catch (error) {
           if (error.response && error.response.status < 500) {
             // the session is over: the axios interceptor logs the user out

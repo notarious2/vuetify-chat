@@ -1,106 +1,54 @@
 <template>
-  <div id="chatList" class="bg-items">
-    <v-list v-for="directChat in directChats" :key="directChat.chat_guid" class="bg-items">
-      <v-list-item v-ripple="false" class="px-2" @click="selectChat(directChat)">
-        <v-list-item-title class="list-item d-flex align-center py-2 rounded-lg"
-          :class="{ 'bg-select': currentChatGUID === directChat.chat_guid }">
-          <!-- profile-image - globally defined class (in App.vue) -->
-          <!-- v-img and v-avatar are lagging when rounding -->
-          <div style="width: 45px;" class="ms-1">
-            <img v-if="directChat.friend.user_image && !directChat.friend.imageError"
-                class="profile-image"
-                :src="directChat.friend.user_image" alt=""
-                @error="() => handleImageError(directChat.friend)"/>
-              <!-- <v-icon v-else-if="directChat.friend.imageError" icon="mdi-account-alert" size="large" color="teal"></v-icon> -->
-              <img v-else-if="directChat.friend.imageError" :src="notAvailablePhotoURL" class="profile-image" />
-
-              <img v-else :src="defaultPhotoURL" class="profile-image" />
-
-              <!-- <v-icon v-else icon="mdi-account" size="large" color="teal"></v-icon> -->
-          </div>
-          <StatusCircle :friendStatus="friendStatuses[directChat.friend.guid]" />
-          <p dir="auto">{{ directChat.friend.first_name }}</p>
-          <p v-if="directChat.new_messages_count" class="ms-10 bg-panel font-weight-regular rounded-circle px-2">
-            {{ directChat.new_messages_count }}
-          </p>
-          <p class="ms-auto me-2 font-weight-bold">
-            {{ formatTimeFromDateString(directChat.updated_at) }}
-          </p>
-        </v-list-item-title>
-      </v-list-item>
-    </v-list>
+  <div id="chatList" class="conversation-list">
+    <conversation-row
+      v-for="directChat in directChats"
+      :key="directChat.chat_guid"
+      :name="directChat.friend.first_name || directChat.friend.username"
+      :source="directChat.friend.user_image"
+      :username="directChat.friend.username"
+      :status="friendStatuses[directChat.friend.guid]"
+      :time="formatTimeFromDateString(directChat.updated_at)"
+      :unread="directChat.new_messages_count"
+      :selected="currentChatGUID === directChat.chat_guid"
+      @click="selectChat(directChat)"
+    />
+    <p v-if="!directChats.length" class="empty-list">{{ $t('noChats') }}</p>
   </div>
 </template>
 
 <script setup>
-import { storeToRefs } from "pinia";
-import { formatTimeFromDateString } from "@/utils/dateUtils";
-import { useChatStore } from "@/store/chatStore";
-import { useUserStore } from "@/store/userStore";
+import { storeToRefs } from 'pinia'
+import { event } from 'vue-gtag'
+import ConversationRow from '@/components/chat/ConversationRow.vue'
+import { formatTimeFromDateString } from '@/utils/dateUtils'
+import { useChatStore } from '@/store/chatStore'
+import { useUserStore } from '@/store/userStore'
 
-import StatusCircle from "@/components/StatusCircle.vue";
-import { event } from "vue-gtag";
+const chatStore = useChatStore()
+const { currentChatGUID, directChats } = storeToRefs(chatStore)
+const { friendStatuses } = storeToRefs(useUserStore())
 
-const chatStore = useChatStore();
-const userStore = useUserStore();
-const defaultPhotoURL = new URL("@/assets/photo-default.png", import.meta.url).href;
-const notAvailablePhotoURL = new URL("@/assets/photo-not-available.png", import.meta.url).href;
-
-
-const { currentChatGUID, directChats } = storeToRefs(chatStore);
-const { friendStatuses } = storeToRefs(userStore);
-
-const handleImageError = (friend) => {
-  friend.imageError = true;
-};
-
-const chatSelectedGA = async () => {
-  event("chats-selected", {
-    event_category: "analytics",
-    event_label: "Chats Selected",
+async function selectChat(directChat) {
+  await chatStore.loadChat(directChat)
+  event('chats-selected', {
+    event_category: 'analytics',
+    event_label: 'Chats Selected',
     value: 1,
-  });
+  })
 }
-
-
-const selectChat = async (directChat) => {
-  await chatStore.loadChat(directChat); 
-  await chatSelectedGA();
-}
-
 </script>
 
 <style scoped>
-#chatList {
-  overflow: auto;
+.conversation-list {
+  display: grid;
+  gap: 3px;
 }
 
-/* Styling the scrollbar */
-#chatList::-webkit-scrollbar {
-  width: 13px;
-  /* Width of the entire scrollbar */
+.empty-list {
+  margin: 18px 8px;
+  color: var(--chat-muted);
+  font-size: .88rem;
+  text-align: center;
+  text-wrap: balance;
 }
-
-
-#chatList::-webkit-scrollbar-track {
-  background-color: rgb(var(--v-theme-track));
-  /* Color of the track (the area behind the thumb) */
-
-}
-
-#chatList::-webkit-scrollbar-thumb {
-  background-color: rgb(var(--v-theme-primary));
-  /* Color of the thumb (the draggable part) */
-  border-radius: 6px;
-  /* Roundness of the thumb */
-}
-
-.list-item:hover {
-  background-color: rgb(var(--v-theme-select));
-  border-radius: 6px;
-}
-/* .v-list-item:hover{
-  opacity: 0;
-} */
-
 </style>
